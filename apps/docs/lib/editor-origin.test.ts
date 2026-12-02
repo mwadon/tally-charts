@@ -32,3 +32,23 @@ test('editorOrigins reads NEXT_PUBLIC_CMS_EDITOR_ORIGIN', () => {
   vi.stubEnv('NEXT_PUBLIC_CMS_EDITOR_ORIGIN', '')
   expect(editorOrigins()).toEqual([])
 })
+
+test('the origin of CMS_BASE_URL is an editor origin: the glokki admin lives next to its API', () => {
+  expect(editorOrigins({ CMS_BASE_URL: 'https://app.glokki.example/api/' })).toEqual([
+    'https://app.glokki.example',
+  ])
+})
+
+test('CMS_BASE_URL first, then the extra origins, without duplicates', () => {
+  expect(
+    editorOrigins({
+      CMS_BASE_URL: 'https://app.glokki.example',
+      NEXT_PUBLIC_CMS_EDITOR_ORIGIN: 'http://localhost:3000, https://app.glokki.example',
+    }),
+  ).toEqual(['https://app.glokki.example', 'http://localhost:3000'])
+})
+
+test('a CMS_BASE_URL that is not an http(s) URL adds nothing', () => {
+  expect(editorOrigins({ CMS_BASE_URL: "*; script-src 'none'" })).toEqual([])
+  expect(editorOrigins({})).toEqual([])
+})

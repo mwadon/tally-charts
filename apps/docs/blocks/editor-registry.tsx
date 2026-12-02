@@ -1,7 +1,13 @@
 'use client'
 
 import type { ComponentRegistry } from '@glokki-cms/react'
-import { createLayoutRegistry, defineLayout } from '@glokki-cms/sdk'
+import {
+  createBlockRegistry,
+  createLayoutRegistry,
+  defineLayout,
+  type SerializedBlockCategory,
+  type SerializedBlockDefinition,
+} from '@glokki-cms/sdk'
 import { type ComponentType, type ReactNode, Suspense } from 'react'
 import { z } from 'zod'
 import { ChartExample } from '../app/_components/chart-example'
@@ -181,6 +187,26 @@ const components: Record<string, ComponentType<never>> = {
 export const editorRegistry: ComponentRegistry = new Map(
   Object.entries(components) as [string, ComponentType<Record<string, unknown>>][],
 )
+
+/**
+ * The block registry of the editor: the definitions of the server registry (plain data, handed
+ * over by the server) with the editor components. `VisualEditorProvider` sends the definitions to
+ * glokki in the handshake; without them the CMS would get the type names only, with no fields
+ * and no default props.
+ */
+export function createEditorBlockRegistry(
+  definitions: readonly SerializedBlockDefinition[],
+  categories?: readonly SerializedBlockCategory[],
+) {
+  return createBlockRegistry(
+    // `slots` and `goals` have another shape once serialized; no block of the docs has them.
+    definitions.map(({ slots: _slots, goals: _goals, ...definition }) => ({
+      ...definition,
+      component: editorRegistry.get(definition.type),
+    })),
+    categories ? { categories: [...categories] } : undefined,
+  )
+}
 
 /**
  * `VisualEditorProvider` requires a layout registry, and `createLayoutRegistry` a `default`

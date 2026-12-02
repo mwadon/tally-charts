@@ -16,11 +16,21 @@ export function parseEditorOrigins(value: string | undefined): string[] {
   return [...new Set(origins)]
 }
 
+type Env = Record<string, string | undefined>
+
 /**
- * The origins of the glokki admin that may frame the site and drive the visual editor over
- * `postMessage`. `NEXT_PUBLIC_*` is inlined at build time, so the browser and `next.config.ts`
- * read the same list; empty (the default) means no origin is trusted.
+ * The origins that may frame the site and drive the visual editor over `postMessage`: the origin
+ * of `CMS_BASE_URL` (the glokki admin lives on the origin of its API) and any extra ones of
+ * `NEXT_PUBLIC_CMS_EDITOR_ORIGIN` (a dashboard on another host, such as a local one). Server
+ * only: `CMS_BASE_URL` does not exist in the browser, so the pages hand the list to
+ * `EditorSwitch` as a prop and `next.config.ts` builds the CSP from the same list. Without
+ * either variable no origin is trusted.
  */
-export function editorOrigins(): string[] {
-  return parseEditorOrigins(process.env.NEXT_PUBLIC_CMS_EDITOR_ORIGIN)
+export function editorOrigins(env: Env = process.env): string[] {
+  return [
+    ...new Set([
+      ...parseEditorOrigins(env.CMS_BASE_URL),
+      ...parseEditorOrigins(env.NEXT_PUBLIC_CMS_EDITOR_ORIGIN),
+    ]),
+  ]
 }

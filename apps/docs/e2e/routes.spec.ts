@@ -34,7 +34,7 @@ test.describe('security headers', () => {
 
       expect(headers['x-content-type-options']).toBe('nosniff')
       expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin')
-      // This build has no NEXT_PUBLIC_CMS_EDITOR_ORIGIN, so only the site may frame itself.
+      // This build has no CMS_BASE_URL and no NEXT_PUBLIC_CMS_EDITOR_ORIGIN, so only the site may frame itself.
       expect(headers['content-security-policy']).toBe("frame-ancestors 'self'")
     })
   }

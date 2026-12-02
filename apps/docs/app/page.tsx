@@ -5,7 +5,6 @@ import { notFound } from 'next/navigation'
 import { componentRegistry } from '../blocks/registry'
 import { getContentSource } from '../lib/content'
 import { pageMetadata } from '../lib/metadata'
-import { EditorSwitch } from './_components/editor-switch'
 import { PreviewNotice } from './_components/preview-notice'
 import { SiteFooter } from './_components/site-footer'
 import { SiteHeader } from './_components/site-header'
@@ -30,9 +29,7 @@ export default async function Home() {
       {isEnabled ? <PreviewNotice /> : null}
       <SiteHeader home />
       <main id="main" className="home">
-        <EditorSwitch componentTree={page.componentTree} pageSlug="/">
-          <CMSPage componentTree={page.componentTree} registry={componentRegistry} />
-        </EditorSwitch>
+        <CMSPage componentTree={page.componentTree} registry={componentRegistry} />
       </main>
       <SiteFooter />
     </>

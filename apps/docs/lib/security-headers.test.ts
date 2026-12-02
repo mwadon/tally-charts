@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { expect, test } from 'vitest'
 import config from '../next.config'
+import { editorRewrites } from './editor-route'
 import { securityHeaders } from './security-headers'
 
 const asMap = (headers: { key: string; value: string }[]) =>
@@ -26,6 +27,14 @@ test('the editor origins of NEXT_PUBLIC_CMS_EDITOR_ORIGIN may frame the pages to
   )
 })
 
+test('the origin of CMS_BASE_URL may frame the pages without any other variable', () => {
+  const headers = asMap(securityHeaders({ CMS_BASE_URL: 'https://app.glokki.example' }))
+
+  expect(headers['Content-Security-Policy']).toBe(
+    "frame-ancestors 'self' https://app.glokki.example",
+  )
+})
+
 test('the CSP has no other directive: script-src would break the inline theme script', () => {
   const csp = asMap(securityHeaders({}))['Content-Security-Policy'] ?? ''
 
@@ -47,6 +56,12 @@ test('next.config sends the headers on every path', async () => {
   expect(rules).toHaveLength(1)
   expect(rules[0]?.source).toBe('/:path*')
   expect(rules[0]?.headers).toEqual(securityHeaders())
+})
+
+test('next.config rewrites ?_editor=1 requests before the static pages are looked up', async () => {
+  const rewrites = await config.rewrites?.()
+
+  expect(rewrites).toEqual({ beforeFiles: editorRewrites(), afterFiles: [], fallback: [] })
 })
 
 test('next.config redirects /docs to the first docs page', async () => {

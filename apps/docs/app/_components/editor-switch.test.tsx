@@ -1,7 +1,14 @@
-import { createMessage, EDITOR_ORIGIN_QUERY_PARAM, EDITOR_QUERY_PARAM } from '@glokki-cms/sdk'
+import {
+  createMessage,
+  EDITOR_ORIGIN_QUERY_PARAM,
+  EDITOR_QUERY_PARAM,
+  type HandshakeRequestPayload,
+} from '@glokki-cms/sdk'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { blockRegistry } from '../../blocks/registry'
 import line from '../../content/line-chart.json'
+import { editorConfig } from '../../lib/editor-blocks'
 import { EDITOR_ORIGIN_PARAM, EDITOR_PARAM, EditorSwitch } from './editor-switch'
 
 afterEach(() => {
@@ -45,9 +52,8 @@ describe('?_editor=1 with _editorOrigin (the SDK then listens to postMessage fro
   ])(
     '%s: the editor does not mount and a tree:update changes nothing',
     async (_n, allowed, origin) => {
-      vi.stubEnv('NEXT_PUBLIC_CMS_EDITOR_ORIGIN', allowed)
       withOrigin(origin)
-      const { container } = renderSwitch()
+      const { container } = renderSwitch(allowed)
 
       act(() => {
         window.dispatchEvent(treeUpdate(origin))
@@ -76,20 +82,27 @@ describe('?_editor=1 with _editorOrigin (the SDK then listens to postMessage fro
           disconnect() {}
         },
       )
-      vi.stubEnv('NEXT_PUBLIC_CMS_EDITOR_ORIGIN', allowed)
       withOrigin(self)
       // The window is its own parent here, so the handshake the canvas sends once it has mounted
       // (a lazy chunk) arrives on the same window.
-      const handshake = new Promise<void>((resolve) => {
+      const handshake = new Promise<HandshakeRequestPayload>((resolve) => {
         const onMessage = (event: MessageEvent) => {
-          if ((event.data as { type?: string } | null)?.type !== 'handshake:request') return
+          const data = event.data as { type?: string; payload: HandshakeRequestPayload } | null
+          if (data?.type !== 'handshake:request') return
           window.removeEventListener('message', onMessage)
-          resolve()
+          resolve(data.payload)
         }
         window.addEventListener('message', onMessage)
       })
-      const { container } = renderSwitch()
-      await handshake
+      const { container } = renderSwitch(allowed)
+      const request = await handshake
+      // The handshake carries the block definitions, not only the type names: this is how glokki
+      // learns the fields and the default props of the blocks.
+      expect(request.registeredBlocks?.map((block) => block.type)).toEqual(blockRegistry.getTypes())
+      expect(request.registeredBlocks?.[0]?.fields.length).toBeGreaterThan(0)
+      expect(request.blockCategories?.map((category) => category.key)).toEqual(['content', 'home'])
+      expect(request.pageSlug).toBe('/docs/line-chart')
+      expect(request.tenantSlug).toBe('tally-charts')
       expect(screen.queryByText('Server content')).toBeNull()
 
       // A message from any other origin is still ignored (the SDK compares event.origin).
@@ -113,9 +126,14 @@ describe('?_editor=1 with _editorOrigin (the SDK then listens to postMessage fro
   )
 })
 
-const renderSwitch = () =>
+/** `allowed` as the server would hand it over: `editorOrigins()` of the given variable. */
+const renderSwitch = (allowed = '') =>
   render(
-    <EditorSwitch componentTree={tree} pageSlug="/docs/line-chart">
+    <EditorSwitch
+      componentTree={tree}
+      pageSlug="/docs/line-chart"
+      config={editorConfig({ NEXT_PUBLIC_CMS_EDITOR_ORIGIN: allowed, CMS_TENANT: 'tally-charts' })}
+    >
       <p>Server content</p>
     </EditorSwitch>,
   )
