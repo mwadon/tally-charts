@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHmac } from 'node:crypto'
 import { revalidateTag } from 'next/cache'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { POST } from './route'
@@ -65,6 +66,60 @@ test('the x-revalidate-secret header works too', async () => {
 
   expect(response.status).toBe(200)
   expect(vi.mocked(revalidateTag).mock.calls[0]?.[0]).toBe('cms')
+})
+
+const signed = (secret: string, body: string, timestamp = '1796252536863') =>
+  new Request('http://localhost/api/revalidate', {
+    method: 'POST',
+    body,
+    headers: {
+      'x-editor-timestamp': timestamp,
+      'x-editor-signature': createHmac('sha256', secret)
+        .update(`${timestamp}.${body}`)
+        .digest('hex'),
+    },
+  })
+
+test('a webhook signed by glokki (HMAC of timestamp.body) is 200 and revalidates', async () => {
+  const response = await POST(signed('s3cret', '{"slug":"line-chart"}'))
+
+  expect(response.status).toBe(200)
+  expect(vi.mocked(revalidateTag).mock.calls[0]?.[0]).toBe('cms')
+})
+
+test.each([
+  ['another secret', () => signed('other', '{}')],
+  [
+    'a body changed after signing',
+    () => {
+      const request = signed('s3cret', '{"slug":"a"}')
+      return new Request(request.url, {
+        method: 'POST',
+        body: '{"slug":"b"}',
+        headers: request.headers,
+      })
+    },
+  ],
+  [
+    'a signature that is not hex of the right length',
+    () => {
+      const request = signed('s3cret', '{}')
+      request.headers.set('x-editor-signature', 'nope')
+      return request
+    },
+  ],
+])('a signed webhook with %s is 401', async (_name, make) => {
+  expect((await POST(make())).status).toBe(401)
+  expect(revalidateTag).not.toHaveBeenCalled()
+})
+
+test('CMS_REVALIDATE_SECRET, the name glokki sites use, works when REVALIDATE_SECRET is unset', async () => {
+  vi.stubEnv('REVALIDATE_SECRET', '')
+  vi.stubEnv('CMS_REVALIDATE_SECRET', 'other')
+
+  expect((await POST(signed('other', '{}'))).status).toBe(200)
+  expect((await POST(request({ authorization: 'Bearer other' }))).status).toBe(200)
+  expect((await POST(request({ authorization: 'Bearer s3cret' }))).status).toBe(401)
 })
 
 test('only POST is exported', async () => {

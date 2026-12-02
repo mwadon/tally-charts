@@ -4,7 +4,7 @@ import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import line from '../content/line-chart.json'
 import type { ComponentNode } from '../lib/content'
-import { editorLayoutRegistry, editorRegistry } from './editor-registry'
+import { createEditorBlockRegistry, editorLayoutRegistry, editorRegistry } from './editor-registry'
 import { blockRegistry } from './registry'
 
 let errors: ReturnType<typeof vi.spyOn>
@@ -215,4 +215,18 @@ test('the gallery and the hero snippet render in the editor', async () => {
   ])
   expect(await screen.findByRole('tabpanel', { name: 'Forecast' })).toBeTruthy()
   expect(errors).not.toHaveBeenCalled()
+})
+
+test('the editor block registry is the server definitions with the editor components', () => {
+  const definitions = blockRegistry.getSerializedDefinitions()
+  const registry = createEditorBlockRegistry(definitions, blockRegistry.getCategories())
+
+  expect(registry.getTypes()).toEqual(blockRegistry.getTypes())
+  expect(registry.getSerializedDefinitions()).toEqual(definitions)
+  expect(registry.getCategories()).toEqual(blockRegistry.getCategories())
+  for (const type of registry.getTypes()) {
+    expect(registry.getComponent(type), type).toBe(editorRegistry.get(type))
+  }
+  // The definitions cross the server/client boundary as props, so they must be plain data.
+  expect(JSON.parse(JSON.stringify(definitions))).toEqual(definitions)
 })

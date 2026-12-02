@@ -39,6 +39,53 @@ test('/?_editor=1 shows the home blocks through the editor canvas, without error
   expect(errors).toEqual([])
 })
 
+// glokki opens a page by the slug it stores (`/home`, `/line-chart`), not by the path of the site.
+test('the CMS slugs /home and /line-chart open the same pages in the editor', async ({ page }) => {
+  const errors = collectErrors(page)
+
+  await page.goto('/line-chart?_editor=1')
+  await expect(page.getByRole('heading', { level: 1, name: 'LineChart' })).toBeVisible()
+  await expect(page.locator(copyButtons)).toHaveCount(0)
+  await expect(page.getByRole('application', { name: CHART })).toBeVisible()
+
+  await page.goto('/home?_editor=1')
+  await expect(page.getByRole('tab')).toHaveCount(9)
+  await expect(page.locator('.block-error')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('a slug with no page yet still answers 200 in the editor, and 404 outside it', async ({
+  request,
+}) => {
+  const inEditor = await request.get('/not-written-yet?_editor=1')
+  expect(inEditor.status()).toBe(200)
+  expect(inEditor.headers()['x-robots-tag'] ?? (await inEditor.text())).toMatch(/noindex/)
+
+  expect((await request.get('/not-written-yet')).status()).toBe(404)
+  expect((await request.get('/_cms/home')).status()).toBe(200)
+  expect((await request.get('/a/b/c?_editor=1')).status()).toBe(404)
+})
+
+test('?_editor=1 leaves files, the API and the preview route alone', async ({ request }) => {
+  expect((await request.get('/robots.txt?_editor=1')).headers()['content-type']).toMatch(
+    /text\/plain/,
+  )
+  expect((await request.get('/api/revalidate?_editor=1')).status()).toBe(405)
+  expect((await request.get('/preview?_editor=1')).status()).toBe(401)
+})
+
+test('/_editor-preview is an empty, unindexed page outside the editor', async ({ page }) => {
+  const errors = collectErrors(page)
+  const response = await page.goto(
+    '/_editor-preview?_editor=1&_editorOrigin=https%3A%2F%2Fevil.example',
+  )
+
+  expect(response?.status()).toBe(200)
+  await expect(page.locator('main')).toBeEmpty()
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
+  expect(errors).toEqual([])
+})
+
 test('without ?_editor=1 the server content stays and nothing is wrapped as a block', async ({
   page,
 }) => {
@@ -50,12 +97,12 @@ test('without ?_editor=1 the server content stays and nothing is wrapped as a bl
 })
 
 // The glokki iframe adds `_editorOrigin`, and the SDK then renders the tree that origin posts. The
-// origin comes from the URL, so it counts only when it is in NEXT_PUBLIC_CMS_EDITOR_ORIGIN, which
-// this build (like production today) does not set: whatever the URL names, the page keeps the
+// origin comes from the URL, so it counts only when it is an editor origin (the origin of
+// CMS_BASE_URL or one of NEXT_PUBLIC_CMS_EDITOR_ORIGIN), and this build sets neither: whatever the
+// URL names, the page keeps the
 // server content and ignores the message. Opened as the top window the page is its own parent,
 // so the test can post from the very origin the URL names. The allowed case, where the posted
-// blocks are rendered and wrapped in data-block-id, is covered by editor-switch.test.tsx: it needs
-// the variable at build time.
+// blocks are rendered and wrapped in data-block-id, is covered by editor-switch.test.tsx.
 for (const origin of ['own', 'https://evil.example'] as const) {
   test(`_editorOrigin (${origin}) outside the allowlist does not let a message replace the page`, async ({
     page,

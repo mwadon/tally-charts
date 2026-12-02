@@ -1,5 +1,6 @@
 import path from 'node:path'
 import type { NextConfig } from 'next'
+import { editorRewrites } from './lib/editor-route'
 import { securityHeaders } from './lib/security-headers'
 
 // The workspace root, so Next does not guess it from lockfiles and warn about it.
@@ -13,6 +14,13 @@ const config: NextConfig = {
   // Evaluated at build time, like the NEXT_PUBLIC_CMS_EDITOR_ORIGIN the CSP is made from.
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders() }]
+  },
+  // The glokki visual editor opens a page with `?_editor=1`, by the slug the CMS knows (`/home`,
+  // `/line-chart`) or by the path of the site. Those requests go to the dynamic `/_cms` route,
+  // which mounts the editor whether or not the page exists yet, so the public pages stay static
+  // and never read the query. The browser URL is unchanged.
+  async rewrites() {
+    return { beforeFiles: editorRewrites(), afterFiles: [], fallback: [] }
   },
   // /docs has no page of its own.
   async redirects() {
