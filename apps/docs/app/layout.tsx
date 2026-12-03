@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import 'tally-charts/theme.css'
 import { siteUrl } from '../lib/metadata'
 import { THEME_SCRIPT } from '../lib/theme'
+import { Analytics } from './_components/analytics'
 import { outfit } from './fonts'
 import './globals.css'
 import '../examples/reference/reference.css'
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         {children}
+        <Analytics />
       </body>
     </html>
   )

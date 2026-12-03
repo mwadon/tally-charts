@@ -142,3 +142,26 @@ test('the home page is noindex too', async ({ page }) => {
 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
 })
+
+test.describe('page analytics', () => {
+  // This build has no CMS_BASE_URL and no APP_ENV=production, so views are not counted.
+  test('the proxy answers 204 without a CMS', async ({ request }) => {
+    const response = await request.post('/_e', { data: { path: '/' } })
+
+    expect(response.status()).toBe(204)
+    expect(response.headers()['cache-control']).toBe('no-store')
+  })
+
+  test('a page sends no beacon', async ({ page }) => {
+    const beacons: string[] = []
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/_e') beacons.push(request.url())
+    })
+
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Docs', exact: true }).first().click()
+    await page.waitForURL('**/docs/getting-started')
+
+    expect(beacons).toEqual([])
+  })
+})

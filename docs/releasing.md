@@ -303,7 +303,7 @@ command); it holds no secret and no value of any variable.
    | `PREVIEW_SECRET`         | random                          | a different random value         | `openssl rand -hex 32`. Separate for Production and Preview.                           |
    | `CMS_PREVIEW_TOKEN`      | preview token of the tenant     | the same                         | Optional, server only. With it draft mode (step 5) shows drafts; without it the published pages, uncached. |
    | `SITE_URL`               | the production URL of the site  | the same production URL          | Canonical links, Open Graph and `sitemap.xml`. Without it they point at `localhost:3100`. |
-   | `APP_ENV`                | `production`                    | leave empty (don't set it)       | Only `production` allows indexing; see step 3.                                         |
+   | `APP_ENV`                | `production`                    | leave empty (don't set it)       | Only `production` allows indexing and counts page views; see step 3.                   |
 
    `CMS_ADMIN_API_KEY` never goes to Vercel: it is for `pnpm --filter docs seed` and lives only on
    the maintainer's machine (§10).
@@ -312,6 +312,13 @@ command); it holds no secret and no value of any variable.
    preview is never indexed and shows what is broken. `SITE_URL` stays the production URL there
    on purpose (the code doesn't read `VERCEL_URL`). Optionally turn on Deployment Protection
    (Settings → Deployment Protection) so that only the team opens the previews.
+   **Page analytics**: with `APP_ENV=production` and the three `CMS_*` variables, every page
+   sends a cookieless pageview beacon (path and referrer) to `POST /_e` on the site, and that
+   route forwards it to glokki with the delivery key
+   (<https://glokki.com/docs/page-analytics.md>). The numbers are on the `/analytics` dashboard
+   of glokki. Nothing is counted on a preview deploy, in the visual editor or in draft mode
+   (step 5). The choice is made at build time: redeploy after changing these variables. `/_e`
+   always answers 204, so to check it, open the live site and look for the view in glokki.
 4. **Webhook from glokki**: in the tenant's webhooks add, for the publish event,
    `POST https://<domain>/api/revalidate` with the secret of Production (`REVALIDATE_SECRET`).
    glokki signs the request: `X-Editor-Signature` is the HMAC-SHA256 of
