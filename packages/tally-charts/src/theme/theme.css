@@ -330,6 +330,7 @@
 [data-ch-part="grid-line"],
 [data-ch-part="region"],
 [data-ch-part="bullet-band"],
+[data-ch-part="bullet-outline"],
 [data-ch-part="bullet-forecast"],
 [data-ch-part="bullet-target"] {
   pointer-events: none;
@@ -866,11 +867,40 @@
   fill: color-mix(in srgb, var(--ch-neutral) var(--_ch-bullet-band-2), var(--ch-surface));
 }
 
+[data-ch-part="bullet-outline"] {
+  fill: var(--ch-surface);
+}
+
 [data-ch-part="bullet-target"] {
   fill: var(--ch-ink);
   stroke: var(--ch-surface);
   stroke-width: 2px;
   paint-order: stroke;
+}
+
+/* The key: band swatches in the band shades with a 1 px grid border, so the lightest stays
+   visible on the surface; the target an ink tick; the forecast hatched (outlined below). */
+[data-ch-part="bullet-key-item"] text {
+  fill: var(--ch-ink-muted);
+  font-size: 13px;
+}
+
+[data-ch-part="bullet-key-item"][data-ch-kind="band"] rect {
+  fill: color-mix(in srgb, var(--ch-neutral) var(--_ch-bullet-band-3), var(--ch-surface));
+  stroke: var(--ch-grid);
+  stroke-width: 1px;
+}
+
+[data-ch-part="bullet-key-item"][data-ch-level="1"] rect {
+  fill: color-mix(in srgb, var(--ch-neutral) var(--_ch-bullet-band-1), var(--ch-surface));
+}
+
+[data-ch-part="bullet-key-item"][data-ch-level="2"] rect {
+  fill: color-mix(in srgb, var(--ch-neutral) var(--_ch-bullet-band-2), var(--ch-surface));
+}
+
+[data-ch-part="bullet-key-item"][data-ch-kind="target"] rect {
+  fill: var(--ch-ink);
 }
 
 /* The headline figure is strong; a missed row's difference takes the loss text tone, as its
@@ -1049,6 +1079,7 @@
 [data-ch-part="gantt-segment"][data-ch-fill="hatch"],
 [data-ch-part="gantt-key-item"] [data-ch-fill="hatch"],
 [data-ch-part="bullet-forecast"],
+[data-ch-part="bullet-key-item"] [data-ch-fill="hatch"],
 [data-ch-part="bar"][data-ch-tone="accent-soft"],
 [data-ch-part="dot"][data-ch-tone="accent-soft"]:not([data-ch-soft]),
 [data-ch-part="bubble"][data-ch-tone="accent-soft"],
@@ -2122,6 +2153,7 @@
       [data-ch-part="gantt-tick"],
       [data-ch-part="gantt-value"],
       [data-ch-part="gantt-key-item"] text,
+      [data-ch-part="bullet-key-item"] text,
       [data-ch-orientation="horizontal"] [data-ch-part="funnel-name"],
       [data-ch-part="donut-center-label"],
       [data-ch-part="donut-value"]
@@ -2421,13 +2453,19 @@
 
   /* Bullet bands lose their greys: each keeps its extent through a border. The bar, the hatch and
      the tick follow the mapped tokens; the tick's Canvas outline keeps it visible across the bar. */
-  [data-ch-part="bullet-band"] {
+  [data-ch-part="bullet-band"],
+  [data-ch-part="bullet-key-item"][data-ch-kind="band"] rect {
     fill: Canvas;
     stroke: GrayText;
     stroke-width: 1px;
   }
 
-  [data-ch-part="bullet-target"] {
+  [data-ch-part="bullet-outline"] {
+    fill: Canvas;
+  }
+
+  [data-ch-part="bullet-target"],
+  [data-ch-part="bullet-key-item"][data-ch-kind="target"] rect {
     fill: CanvasText;
     stroke: Canvas;
   }

@@ -1,10 +1,11 @@
 import { type CSSProperties, useMemo } from 'react'
 import { resolveAccessor } from '../../core/accessor'
 import type { FormatSpec } from '../../core/format'
+import { CHAR_WIDTH } from '../../core/text'
 import type { Accessor, Id, Tone } from '../../core/types'
 import { createWarner, DEV } from '../../core/warn'
 import { paintFor } from '../../theme/patterns'
-import { type ChartName, FittedChart } from '../Chart'
+import { type ChartFit, type ChartName, FittedChart } from '../Chart'
 import { useFormat, useMessages } from '../ChartsProvider'
 import { useChartContext } from '../context'
 import type { DataTableSpec } from '../DataTable'
@@ -14,8 +15,14 @@ import {
   DELTA_FORECAST,
   FORECAST,
   formatMessage,
+  HEADER_DIFFERENCE,
+  HEADER_FORECAST,
   HEADER_ITEM,
+  HEADER_RANGE,
+  HEADER_TARGET,
   HEADER_VALUE,
+  LEGEND_FORECAST,
+  LEGEND_TARGET,
   RANGE_FAIR,
   RANGE_GOOD,
   RANGE_POOR,
@@ -37,7 +44,7 @@ import {
 } from './shared'
 
 export type BulletChartProps<D> = ChartName &
-  Omit<ChartPassThroughProps<D>, 'aspectRatio'> & {
+  Omit<ChartPassThroughProps<D>, 'aspectRatio' | 'dimInactive'> & {
     /** One row per measure. */
     data: readonly D[]
     /** Row name. */
@@ -120,11 +127,15 @@ export interface BulletRow<D> {
   valueText: string
   /** "target 32%", '' without a target. */
   targetText: string
+  /** The formatted target, '' without one. */
+  targetValue: string
   /** The formatted forecast, '' without one. */
   forecastText: string
   /** The forecast text, else the value text. */
   headline: string
-  /** "+4 pts" or "−$160K forecast"; '' without a status or a value. */
+  /** The signed difference, "+4 pts" or "−$160K"; '' without a status or a value. */
+  delta: string
+  /** The difference as the chart shows it: "+4 pts" or "−$160K forecast". */
   deltaText: string
   /** The name of the band the compared figure is in; '' on a track or a single band. */
   rangeName: string
@@ -140,6 +151,49 @@ const TICK_HEIGHT = 28
 const TICK_RADIUS = 1
 /** The surface outline around the bar and the forecast, in px. */
 const OUTLINE = 1
+/**
+ * Key: 8 px under the rows, 24 px lines, an 18 × 10 swatch (the target a 3 × 14 tick), its text
+ * 6 px after it, 20 px between items.
+ */
+const KEY_GAP = 8
+const KEY_LINE = 24
+const KEY_TEXT_LINE = 16
+const KEY_SWATCH = 18
+const KEY_SWATCH_Y = 7
+const KEY_SWATCH_HEIGHT = 10
+const KEY_TICK_HEIGHT = 14
+const KEY_TEXT_GAP = 6
+const KEY_ITEM_GAP = 20
+
+/** One entry of the key: a band shade, the target tick or the hatched forecast. */
+interface BulletKeyItem {
+  kind: 'band' | 'target' | 'forecast'
+  level?: BulletLevel
+  text: string
+}
+
+/**
+ * The key under the rows, laid out at a chart width: the items flow left to right from the
+ * chart's left edge and wrap. Its height (0 without items) adds to the chart's.
+ */
+function placeKey(
+  items: readonly BulletKeyItem[],
+  width: number,
+): { placed: { item: BulletKeyItem; x: number; line: number }[]; height: number } {
+  const placed: { item: BulletKeyItem; x: number; line: number }[] = []
+  let x = 0
+  let line = 0
+  for (const item of items) {
+    const itemWidth = KEY_SWATCH + KEY_TEXT_GAP + item.text.length * CHAR_WIDTH
+    if (x > 0 && x + itemWidth > width) {
+      line++
+      x = 0
+    }
+    placed.push({ item, x, line })
+    x += itemWidth + KEY_ITEM_GAP
+  }
+  return { placed, height: placed.length > 0 ? KEY_GAP + (line + 1) * KEY_LINE : 0 }
+}
 
 const isPercent = (spec: FormatSpec | undefined) =>
   spec === 'percent' || (typeof spec === 'object' && spec.preset === 'percent')
@@ -148,6 +202,30 @@ const isPercent = (spec: FormatSpec | undefined) =>
 function readRanges(raw: unknown): readonly number[] | undefined {
   if (raw === undefined || raw === null) return undefined
   return Array.isArray(raw) ? raw.map(toNumber) : []
+}
+
+/**
+ * The name of a band level: the `rangeLabels` entry, else the default (`words`, worst first). The
+ * best band takes the last name once `rangeLabels` names every band any row grades (`most`), so
+ * two-band rows say the second of two names; a shorter list leaves the defaults to fill in.
+ */
+function bandNamer(
+  rangeLabels: readonly string[] | undefined,
+  most: number,
+  words: readonly [string, string, string],
+): (level: BulletLevel | undefined) => string {
+  return (level) => {
+    if (level === 1) return rangeLabels?.[0] ?? words[0]
+    if (level === 2) return rangeLabels?.[1] ?? words[1]
+    if (level === 3) {
+      const last =
+        rangeLabels && rangeLabels.length >= Math.max(2, most)
+          ? rangeLabels[rangeLabels.length - 1]
+          : rangeLabels?.[2]
+      return last ?? words[2]
+    }
+    return ''
+  }
 }
 
 /** The most bands any row grades a figure on: 0 when every row is a track or a single band. */
@@ -167,6 +245,7 @@ function BulletRows<D>(props: {
   labelWidth: number
   showValues: boolean
   hasTargets: boolean
+  keyItems: readonly BulletKeyItem[]
   ariaOf: (r: BulletRow<D>) => string
   segmentsOf: (r: BulletRow<D>) => TooltipSegment[]
 }) {
@@ -186,6 +265,7 @@ function BulletRows<D>(props: {
   const labelMax = labelRoom(stacked, ctx.width, values, props.labelWidth)
   const position = stacked ? 'above' : 'middle'
   const at = (fraction: number) => fraction * plot
+  const key = placeKey(props.keyItems, ctx.width)
   const mids = props.rows.map((r) => {
     const start = band(r.key)
     return start === undefined ? undefined : start + size / 2 + down
@@ -216,12 +296,12 @@ function BulletRows<D>(props: {
             {end > 0 ? (
               // The surface outline of the bar and the forecast, under both: the bar keeps 8 px.
               <rect
+                data-ch-part="bullet-outline"
                 x={0}
                 y={mid - BAR / 2 - OUTLINE}
                 width={at(end) + OUTLINE}
                 height={BAR + 2 * OUTLINE}
                 rx={BAR_RADIUS + OUTLINE}
-                style={{ fill: 'var(--ch-surface)' }}
               />
             ) : null}
             {Number.isFinite(g.forecastEnd) ? (
@@ -293,6 +373,47 @@ function BulletRows<D>(props: {
           />
         ) : null}
       </g>
+      {key.placed.length > 0 ? (
+        <g
+          data-ch-part="bullet-key"
+          transform={`translate(${-ctx.margin.left},${ctx.innerHeight + KEY_GAP})`}
+        >
+          {key.placed.map(({ item, x, line }) => (
+            <g
+              key={`${item.kind}${item.level ?? ''}`}
+              data-ch-part="bullet-key-item"
+              data-ch-kind={item.kind}
+              data-ch-level={item.level}
+              transform={`translate(${x},${line * KEY_LINE})`}
+            >
+              {item.kind === 'target' ? (
+                <rect
+                  x={(KEY_SWATCH - TICK_WIDTH) / 2}
+                  y={(KEY_LINE - KEY_TICK_HEIGHT) / 2}
+                  width={TICK_WIDTH}
+                  height={KEY_TICK_HEIGHT}
+                  rx={TICK_RADIUS}
+                />
+              ) : item.kind === 'forecast' ? (
+                <rect
+                  data-ch-fill="hatch"
+                  y={KEY_SWATCH_Y}
+                  width={KEY_SWATCH}
+                  height={KEY_SWATCH_HEIGHT}
+                  rx={BAR_RADIUS}
+                  fill={paintFor(ctx.chartId, 'accent', 'hatch').fill}
+                  style={{ '--_ch-swatch-color': 'var(--ch-accent)' } as CSSProperties}
+                />
+              ) : (
+                <rect y={KEY_SWATCH_Y} width={KEY_SWATCH} height={KEY_SWATCH_HEIGHT} />
+              )}
+              <text x={KEY_SWATCH + KEY_TEXT_GAP} y={KEY_TEXT_LINE}>
+                {item.text}
+              </text>
+            </g>
+          ))}
+        </g>
+      ) : null}
     </g>
   )
 }
@@ -317,7 +438,7 @@ export function BulletChart<D>({
   labelWidth = 160,
   valueWidth = 96,
   showValues = true,
-  legend: _legend = true,
+  legend = true,
   dataTable = true,
   tooltip = true,
   margin,
@@ -331,7 +452,7 @@ export function BulletChart<D>({
   const messages = useMessages()
   const warn = useMemo(() => createWarner(), [])
 
-  const rows = useMemo(() => {
+  const { rows, nameOf } = useMemo(() => {
     const getLabel = resolveAccessor(label)
     const getValue = resolveAccessor(value)
     const getTarget = target ? resolveAccessor(target) : undefined
@@ -388,8 +509,10 @@ export function BulletChart<D>({
         targetText: Number.isFinite(t)
           ? formatMessage(messages.target ?? TARGET, { value: fmt(t) })
           : '',
+        targetValue: fmt(t),
         forecastText,
         headline: known ? forecastText || valueText : '',
+        delta,
         deltaText:
           delta && hasForecast
             ? formatMessage(messages.deltaForecast ?? DELTA_FORECAST, { delta })
@@ -397,23 +520,17 @@ export function BulletChart<D>({
         rangeName: '',
       }
     })
-    // The last name is the best band's once there are names for every band any row grades.
-    const most = gradedBands(built)
-    const nameOf = (level: BulletLevel | undefined): string => {
-      if (level === 1) return rangeLabels?.[0] ?? messages.rangePoor ?? RANGE_POOR
-      if (level === 2) return rangeLabels?.[1] ?? messages.rangeFair ?? RANGE_FAIR
-      if (level === 3) {
-        const last =
-          rangeLabels && rangeLabels.length >= Math.max(2, most)
-            ? rangeLabels[rangeLabels.length - 1]
-            : rangeLabels?.[2]
-        return last ?? messages.rangeGood ?? RANGE_GOOD
-      }
-      return ''
+    const nameOf = bandNamer(rangeLabels, gradedBands(built), [
+      messages.rangePoor ?? RANGE_POOR,
+      messages.rangeFair ?? RANGE_FAIR,
+      messages.rangeGood ?? RANGE_GOOD,
+    ])
+    return {
+      rows: built.map((r) =>
+        Number.isFinite(r.value) ? { ...r, rangeName: nameOf(r.geometry.level) } : r,
+      ),
+      nameOf,
     }
-    return built.map((r) =>
-      Number.isFinite(r.value) ? { ...r, rangeName: nameOf(r.geometry.level) } : r,
-    )
   }, [
     data,
     label,
@@ -478,10 +595,32 @@ export function BulletChart<D>({
   // a point.
   const barRows = useMemo(() => rows.filter((r) => Number.isFinite(r.bar)), [rows])
   const hasTargets = rows.some((r) => r.targetText !== '')
+  const hasForecasts = rows.some((r) => r.forecastText !== '')
+  const anyGraded = gradedBands(rows) > 0
+
+  // The key: the band shades graded rows use, worst first; the target tick once the key is drawn
+  // for a shade or the forecast; the hatched forecast.
+  const targetWord = messages.legendTarget ?? LEGEND_TARGET
+  const forecastWord = messages.legendForecast ?? LEGEND_FORECAST
+  const keyItems = useMemo((): BulletKeyItem[] => {
+    if (!legend) return []
+    const used = new Set<BulletLevel>()
+    for (const r of rows) {
+      if (r.geometry.bands.length > 1) for (const b of r.geometry.bands) used.add(b.level)
+    }
+    const items: BulletKeyItem[] = ([1, 2, 3] as const)
+      .filter((level) => used.has(level))
+      .map((level) => ({ kind: 'band', level, text: nameOf(level) }))
+    if (items.length === 0 && !hasForecasts) return []
+    if (hasTargets) items.push({ kind: 'target', text: targetWord })
+    if (hasForecasts) items.push({ kind: 'forecast', text: forecastWord })
+    return items
+  }, [legend, rows, nameOf, hasTargets, hasForecasts, targetWord, forecastWord])
+
   // Stacked text: the label and the headline on the first line, the target and the difference
   // under them.
   const textSpace = stackedTextSpace(hasTargets || showValues)
-  const { stacked, layoutFor } = rowFit({
+  const fit = rowFit({
     layout,
     labelWidth,
     valueWidth: showValues ? valueWidth : 0,
@@ -491,22 +630,38 @@ export function BulletChart<D>({
     rows: rows.length,
     height,
   })
+  const { stacked } = fit
+  // The key adds its lines under the rows; a fixed `height` keeps its value and the rows share
+  // what the key leaves.
+  const layoutFor = (width: number): ChartFit => {
+    const rowsFit = fit.layoutFor(width)
+    const keyHeight = placeKey(keyItems, width).height
+    if (keyHeight === 0) return rowsFit
+    return {
+      margin: { ...rowsFit.margin, bottom: rowsFit.margin.bottom + keyHeight },
+      height: height === undefined ? rowsFit.height + keyHeight : rowsFit.height,
+    }
+  }
 
-  // The spoken text: the row and its figures.
+  const forecastOf = (r: BulletRow<D>) =>
+    r.forecastText ? formatMessage(messages.forecast ?? FORECAST, { value: r.forecastText }) : ''
+  // The spoken text: the parts the row has. The difference drops the "forecast" suffix, as the
+  // forecast is read just before it.
   const ariaOf = (r: BulletRow<D>) =>
-    [
-      r.label,
-      r.valueText,
-      r.targetText,
-      r.forecastText ? formatMessage(messages.forecast ?? FORECAST, { value: r.forecastText }) : '',
-    ]
+    [r.label, r.valueText, r.targetText, forecastOf(r), r.delta, r.rangeName]
       .filter(Boolean)
       .join(', ')
-  const segmentsOf = (r: BulletRow<D>): TooltipSegment[] => [
-    { value: r.label },
-    { value: r.valueText },
-  ]
+  // The pill: the same figures, the difference as the chart shows it, in the status tone.
+  const segmentsOf = (r: BulletRow<D>): TooltipSegment[] =>
+    [
+      { value: r.label },
+      { value: r.valueText },
+      { value: r.targetText },
+      { value: forecastOf(r) },
+      { value: r.deltaText, tone: r.textTone },
+    ].filter((segment) => segment.value !== '')
 
+  // Item, Value, Target, Forecast, Difference, Range; the optional ones when some row has them.
   const table: DataTableSpec<BulletRow<D>> | undefined = dataTable
     ? {
         columns: [
@@ -515,6 +670,34 @@ export function BulletChart<D>({
             header: headerOf(value, messages.headerValue ?? HEADER_VALUE),
             value: (r) => r.valueText,
           },
+          ...(hasTargets
+            ? [
+                {
+                  header: headerOf(target, messages.headerTarget ?? HEADER_TARGET),
+                  value: (r: BulletRow<D>) => r.targetValue,
+                },
+              ]
+            : []),
+          ...(hasForecasts
+            ? [
+                {
+                  header: headerOf(forecast, messages.headerForecast ?? HEADER_FORECAST),
+                  value: (r: BulletRow<D>) => r.forecastText,
+                },
+              ]
+            : []),
+          {
+            header: messages.headerDifference ?? HEADER_DIFFERENCE,
+            value: (r) => r.deltaText,
+          },
+          ...(anyGraded
+            ? [
+                {
+                  header: messages.headerRange ?? HEADER_RANGE,
+                  value: (r: BulletRow<D>) => r.rangeName,
+                },
+              ]
+            : []),
         ],
       }
     : undefined
@@ -528,6 +711,8 @@ export function BulletChart<D>({
       y={{ type: 'band', field: 'key', padding: 0 }}
       layoutFor={layoutFor}
       dataTable={withTableOptions(table, dataTable)}
+      // The active row is marked; the other rows stay as they are.
+      dimInactive={false}
     >
       <BulletRows<D>
         rows={rows}
@@ -537,6 +722,7 @@ export function BulletChart<D>({
         labelWidth={labelWidth}
         showValues={showValues}
         hasTargets={hasTargets}
+        keyItems={keyItems}
         ariaOf={ariaOf}
         segmentsOf={segmentsOf}
       />

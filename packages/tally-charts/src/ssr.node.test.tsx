@@ -17,6 +17,7 @@ import {
   LeakWaffle,
   MarginOutlook,
   MonthlyCost,
+  OperatingTargets,
   ProfitBridge,
   RemodelSchedule,
   RevenueByLine,
@@ -260,6 +261,29 @@ describe('server rendering', () => {
     expect(html).toContain('Today · Mar 27')
     expect(html.match(/data-ch-part="gantt-value"/g)).toHaveLength(13)
     expect(html).toContain('data-ch-part="data-table"')
+  })
+
+  it('renders the BulletChart without a DOM, deterministically, with its key at initialWidth', () => {
+    const html = renderToString(<OperatingTargets />)
+    expect(html).toBe(renderToString(<OperatingTargets />))
+    expect(html).not.toContain('NaN')
+    // 640 px: columns, 4 rows of 60 and one key line (8 + 24).
+    expect(html).toContain('data-ch-layout="columns"')
+    expect(html).toContain('height="272"')
+    expect(html.match(/data-ch-part="bullet-band"/g)).toHaveLength(12)
+    expect(html.match(/data-ch-part="bar"/g)).toHaveLength(4)
+    expect(html.match(/data-ch-part="bar-hit"/g)).toHaveLength(4)
+    expect(html.match(/data-ch-part="bullet-forecast"/g)).toHaveLength(1)
+    expect(html.match(/data-ch-part="bullet-target"/g)).toHaveLength(4)
+    expect(html.match(/data-ch-part="bullet-key-item"/g)).toHaveLength(5)
+    expect(html).toContain('>+4 pts</text>')
+    expect(html).toContain('data-ch-part="data-table"')
+    // The tooltip lives in the overlay, which only exists after mount.
+    expect(html).not.toContain('data-ch-part="tooltip"')
+    // Stacked at a narrow initial width.
+    const narrow = renderToString(<OperatingTargets initialWidth={320} />)
+    expect(narrow).toContain('data-ch-layout="stacked"')
+    expect(narrow).not.toContain('NaN')
   })
 
   it('renders the runway without a DOM, with its strips drawn at the initial width', () => {

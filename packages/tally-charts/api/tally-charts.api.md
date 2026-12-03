@@ -289,6 +289,7 @@ export interface ChartMessages {
     headerDate: string;
     headerDifference: string;
     headerEnd: string;
+    headerForecast: string;
     headerGroup: string;
     headerItem: string;
     headerName: string;
@@ -309,6 +310,7 @@ export interface ChartMessages {
     headerStart: string;
     headerStatus: string;
     headerStep: string;
+    headerTarget: string;
     headerTotal: string;
     headerValue: string;
     headerX: string;
@@ -319,6 +321,7 @@ export interface ChartMessages {
     late: string;
     legendBaseline: string;
     legendDone: string;
+    legendForecast: string;
     legendLocked: string;
     legendMilestone: string;
     legendNoForecast: string;
@@ -327,6 +330,7 @@ export interface ChartMessages {
     legendProjectedUse: string;
     legendReset: string;
     legendRunsOut: string;
+    legendTarget: string;
     legendUnderShare: string;
     milestone: string;
     noData: string;

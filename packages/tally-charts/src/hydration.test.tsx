@@ -12,6 +12,7 @@ import {
   LeadFunnel,
   LeadFunnelBySource,
   MonthlyCost,
+  OperatingTargets,
   RemodelSchedule,
   RevenueByLine,
   RevenueTreemap,
@@ -323,6 +324,46 @@ describe('hydration', () => {
     rect.mockRestore()
     errors.mockRestore()
   })
+
+  // Columns with a one-line key at the 640 px of the server render; a 320 px container stacks
+  // the rows and wraps the key after hydration, not during it.
+  it.each([
+    [640, 'columns', 272],
+    [320, 'stacked', 416 + 8 + 48],
+  ] as const)(
+    'hydrates BulletChart server markup measured at %i px without mismatches',
+    async (width, layout, height) => {
+      const html = renderToString(<OperatingTargets />)
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const rect = vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockReturnValue({ width } as DOMRect)
+      const container = document.createElement('div')
+      container.innerHTML = html
+      const drawn = () => ({
+        layout: container.querySelector('[data-ch-part="bullet"]')?.getAttribute('data-ch-layout'),
+        height: container.querySelector('svg')?.getAttribute('height'),
+        key: container.querySelectorAll('[data-ch-part="bullet-key-item"]').length,
+        bars: container.querySelectorAll('[data-ch-part="bar"]').length,
+      })
+      expect(drawn()).toEqual({ layout: 'columns', height: '272', key: 5, bars: 4 })
+      document.body.appendChild(container)
+      const onRecoverableError = vi.fn()
+      let root: ReturnType<typeof hydrateRoot> | undefined
+      await act(async () => {
+        root = hydrateRoot(container, <OperatingTargets />, { onRecoverableError })
+      })
+      expect(onRecoverableError).not.toHaveBeenCalled()
+      expect(errors).not.toHaveBeenCalled()
+      expect(drawn()).toEqual({ layout, height: String(height), key: 5, bars: 4 })
+      await act(async () => {
+        root?.unmount()
+      })
+      container.remove()
+      rect.mockRestore()
+      errors.mockRestore()
+    },
+  )
 
   const TREEMAP_VALUES = [
     [412, 286, 148, 96],

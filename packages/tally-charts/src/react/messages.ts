@@ -201,6 +201,14 @@ export interface ChartMessages {
   rangeFair: string
   /** The best band of a BulletChart row. */
   rangeGood: string
+  /** BulletChart legend: the target tick. */
+  legendTarget: string
+  /** BulletChart legend: the hatched forecast. */
+  legendForecast: string
+  /** The target column of a BulletChart data table. A header taken from a string accessor keeps the field name. */
+  headerTarget: string
+  /** The forecast column of a BulletChart data table. A header taken from a string accessor keeps the field name. */
+  headerForecast: string
 }
 
 // One `const` per default, read at the call site as `messages.noData ?? NO_DATA`, so a bundle holds
@@ -305,6 +313,10 @@ export const DELTA_FORECAST = '{delta} forecast'
 export const RANGE_POOR = 'Poor'
 export const RANGE_FAIR = 'Fair'
 export const RANGE_GOOD = 'Good'
+export const LEGEND_TARGET = 'Target'
+export const LEGEND_FORECAST = 'Forecast'
+export const HEADER_TARGET = 'Target'
+export const HEADER_FORECAST = 'Forecast'
 
 /**
  * The English text of every key in `ChartMessages`. The wording isn't public and can change in any
@@ -410,6 +422,10 @@ export const DEFAULT_MESSAGES: Readonly<ChartMessages> = {
   rangePoor: RANGE_POOR,
   rangeFair: RANGE_FAIR,
   rangeGood: RANGE_GOOD,
+  legendTarget: LEGEND_TARGET,
+  legendForecast: LEGEND_FORECAST,
+  headerTarget: HEADER_TARGET,
+  headerForecast: HEADER_FORECAST,
 }
 
 /** Fills `{name}` placeholders from `values`; an unknown placeholder stays as text. */

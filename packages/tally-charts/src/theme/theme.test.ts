@@ -793,9 +793,12 @@ describe('theme.css', () => {
     it('declares the three band shares in every theme block, light at the artboard values', () => {
       const system = declarations(/:root:not\(\[data-ch-theme="light"\]\)/)
       for (const block of [THEMES.light, THEMES.dark, system]) {
-        expect([1, 2, 3].map((level) => block.get(`--_ch-bullet-band-${level}`))).toEqual(
-          expect.arrayContaining([expect.stringMatching(/^\d+%$/)]),
-        )
+        // All three, each a percentage: a block that declares only one share fails.
+        expect([1, 2, 3].map((level) => block.get(`--_ch-bullet-band-${level}`))).toEqual([
+          expect.stringMatching(/^\d+(\.\d+)?%$/),
+          expect.stringMatching(/^\d+(\.\d+)?%$/),
+          expect.stringMatching(/^\d+(\.\d+)?%$/),
+        ])
       }
       expect([1, 2, 3].map((level) => THEMES.light.get(`--_ch-bullet-band-${level}`))).toEqual(
         SHARES,
@@ -869,13 +872,43 @@ describe('theme.css', () => {
       }
     })
 
-    it('borders the bands and inks the tick in forced colors', () => {
+    it('borders the bands and inks the tick in forced colors, in the rows and the key', () => {
       expect(forced).toMatch(
-        /\[data-ch-part="bullet-band"\] \{\s*fill: Canvas;\s*stroke: GrayText;\s*stroke-width: 1px;/,
+        /\[data-ch-part="bullet-band"\],\s*\[data-ch-part="bullet-key-item"\]\[data-ch-kind="band"\] rect \{\s*fill: Canvas;\s*stroke: GrayText;\s*stroke-width: 1px;/,
       )
       expect(forced).toMatch(
-        /\[data-ch-part="bullet-target"\] \{\s*fill: CanvasText;\s*stroke: Canvas;/,
+        /\[data-ch-part="bullet-target"\],\s*\[data-ch-part="bullet-key-item"\]\[data-ch-kind="target"\] rect \{\s*fill: CanvasText;\s*stroke: Canvas;/,
       )
+    })
+
+    it('paints the bar outline in the surface from CSS, Canvas in forced colors', () => {
+      expect(themed).toMatch(/\[data-ch-part="bullet-outline"\] \{\s*fill: var\(--ch-surface\);/)
+      expect(forced).toMatch(/\[data-ch-part="bullet-outline"\] \{\s*fill: Canvas;/)
+      const rule =
+        css.match(
+          /\[data-ch-part="bar"\],\s*\[data-ch-part="bar-track"\],[^{]*\{\s*pointer-events: none;/,
+        )?.[0] ?? ''
+      expect(rule).toContain('[data-ch-part="bullet-outline"]')
+    })
+
+    it('draws the key swatches like the marks: band shades with a grid border, ink tick, outlined hatch', () => {
+      expect(css).toContain(
+        `[data-ch-part="bullet-key-item"][data-ch-kind="band"] rect {\n  fill: ${bandFill(3)};\n  stroke: var(--ch-grid);\n  stroke-width: 1px;`,
+      )
+      for (const level of [1, 2] as const) {
+        expect(css).toContain(
+          `[data-ch-part="bullet-key-item"][data-ch-level="${level}"] rect {\n  fill: ${bandFill(level)};`,
+        )
+      }
+      expect(themed).toMatch(
+        /\[data-ch-part="bullet-key-item"\]\[data-ch-kind="target"\] rect \{\s*fill: var\(--ch-ink\);/,
+      )
+      expect(themed).toMatch(
+        /\[data-ch-part="bullet-key-item"\] text \{\s*fill: var\(--ch-ink-muted\);\s*font-size: 13px;/,
+      )
+      const hatched = css.match(/\[data-ch-part="bar"\]\[data-ch-fill="hatch"\],[^{]*\{/)?.[0]
+      expect(hatched).toContain('[data-ch-part="bullet-key-item"] [data-ch-fill="hatch"]')
+      expect(forced).toContain('[data-ch-part="bullet-key-item"] text,')
     })
   })
 

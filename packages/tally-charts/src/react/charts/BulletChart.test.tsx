@@ -1,4 +1,7 @@
-import { render } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { Profiler } from 'react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFormatter, type FormatSpec } from '../../core/format'
 import { ChartsProvider } from '../ChartsProvider'
@@ -354,7 +357,7 @@ describe('<BulletChart> rows without some figures', () => {
 
 describe('<BulletChart> layout', () => {
   it('sizes the chart from the row count', () => {
-    const { container } = renderBullet()
+    const { container } = renderBullet({ legend: false })
     expect(container.querySelector('svg')).toHaveAttribute('height', '240')
     expect(container.querySelector('svg > g')).toHaveAttribute('transform', 'translate(160,0)')
   })
@@ -371,7 +374,7 @@ describe('<BulletChart> layout', () => {
     ['stacked', 300],
     ['auto', 300],
   ] as const)('layout="%s" at %i px stacks the text above full-width bands', (layout, width) => {
-    const { container } = renderBullet({ layout, width })
+    const { container } = renderBullet({ layout, width, legend: false })
     expect(container.querySelector('[data-ch-part="bullet"]')).toHaveAttribute(
       'data-ch-layout',
       'stacked',
@@ -639,5 +642,513 @@ describe('<BulletChart> forecast (review focus 5)', () => {
     expect(texts(container, 'right')[3]).toBe(money(1520000))
     expect(texts(container, 'right', 'row-sublabel')[3]).toBe(moneySigned(-480000))
     expect(bars(container)[3]).toHaveAttribute('data-ch-tone', 'loss')
+  })
+})
+
+const keyItems = (root: Element) =>
+  parts(root, '[data-ch-part="bullet-key-item"]').map((g) => ({
+    kind: g.getAttribute('data-ch-kind'),
+    level: g.getAttribute('data-ch-level'),
+    text: g.querySelector('text')?.textContent,
+  }))
+const keyWords = (root: Element) => keyItems(root).map((item) => item.text)
+const svgHeight = (root: Element) => Number(root.querySelector('svg')?.getAttribute('height'))
+const live = (root: Element) => root.querySelector('[aria-live]')?.textContent
+const pressOn = (key: string) => fireEvent.keyDown(screen.getByRole('application'), { key })
+/** Two bands: the first range number dropped. */
+const twoBands = (t: Measure): Measure => ({ ...t, ranges: (t.ranges as number[]).slice(1) })
+
+/** The four "targets" rows read aloud, from the formatters. */
+const SPOKEN = [
+  `Gross margin, ${pct(36)}, target ${pct(32)}, ${pts(4)}, Good`,
+  `On-time completion, ${pct(84)}, target ${pct(90)}, ${pts(-6)}, Fair`,
+  `Crew utilization, ${pct(78)}, target ${pct(75)}, ${pts(3)}, Fair`,
+  `Revenue, full year, ${money(1520000)}, target ${money(2000000)}, forecast ${money(1840000)}, ${moneySigned(-160000)}, Good`,
+]
+
+describe('<BulletChart> key', () => {
+  it('lists the band names, the target and the forecast for "targets"', () => {
+    const { container } = renderBullet()
+    expect(keyItems(container)).toEqual([
+      { kind: 'band', level: '1', text: 'Poor' },
+      { kind: 'band', level: '2', text: 'Fair' },
+      { kind: 'band', level: '3', text: 'Good' },
+      { kind: 'target', level: null, text: 'Target' },
+      { kind: 'forecast', level: null, text: 'Forecast' },
+    ])
+    // The forecast swatch is the hatched accent of the bars.
+    const hatch = container.querySelector('[data-ch-kind="forecast"] rect')
+    expect(hatch).toHaveAttribute('data-ch-fill', 'hatch')
+    expect(hatch?.getAttribute('fill')).toMatch(/^url\(#.*-hatch-accent\)$/)
+    // The target item is a small tick.
+    const tick = container.querySelector('[data-ch-kind="target"] rect')
+    expect(num(tick ?? undefined, 'width')).toBe(3)
+  })
+
+  it('drops the forecast item when no row has a forecast', () => {
+    const data = targets.map(({ forecast: _, ...t }) => t)
+    expect(keyWords(renderBullet({ data }).container)).toEqual(['Poor', 'Fair', 'Good', 'Target'])
+  })
+
+  it('drops the forecast item when the chart reads a forecast that every row lacks', () => {
+    const data = targets.map((t) => ({ ...t, forecast: undefined }))
+    expect(keyWords(renderBullet({ data }).container)).toEqual(['Poor', 'Fair', 'Good', 'Target'])
+  })
+
+  it('names the first and the last band for two bands', () => {
+    const data = targets.slice(0, 3).map(twoBands)
+    expect(keyWords(renderBullet({ data }).container)).toEqual(['Poor', 'Good', 'Target'])
+  })
+
+  it('draws no key without ranges and without a forecast, and the rows keep their height', () => {
+    const data = targets.map(({ ranges: _, forecast: __, ...t }) => t)
+    const { container } = renderBullet({ data })
+    expect(container.querySelector('[data-ch-part="bullet-key"]')).toBeNull()
+    expect(svgHeight(container)).toBe(240)
+  })
+
+  it('draws no key for rows with a single band each and no forecast', () => {
+    const data = targets.map(({ forecast: _, ...t }) => ({ ...t, ranges: [100] }))
+    const { container } = renderBullet({ data, rowFormat: undefined })
+    expect(container.querySelector('[data-ch-part="bullet-key"]')).toBeNull()
+  })
+
+  it('lists the target and the forecast when only the forecast calls for a key', () => {
+    const data = targets.map(({ ranges: _, ...t }) => t)
+    expect(keyWords(renderBullet({ data }).container)).toEqual(['Target', 'Forecast'])
+  })
+
+  it('lists no target when no row has one', () => {
+    const data = targets.map(({ target: _, ...t }) => t)
+    expect(keyWords(renderBullet({ data }).container)).toEqual(['Poor', 'Fair', 'Good', 'Forecast'])
+  })
+
+  it('draws no key with legend={false}', () => {
+    const { container } = renderBullet({ legend: false })
+    expect(container.querySelector('[data-ch-part="bullet-key"]')).toBeNull()
+    expect(svgHeight(container)).toBe(240)
+  })
+
+  it('takes the band names from rangeLabels', () => {
+    const { container } = renderBullet({ rangeLabels: ['Behind', 'On track', 'Ahead'] })
+    expect(keyWords(container)).toEqual(['Behind', 'On track', 'Ahead', 'Target', 'Forecast'])
+  })
+
+  it('fills in the default names after a short rangeLabels, with one warning', () => {
+    const spy = quiet()
+    const { container } = renderBullet({ rangeLabels: ['Behind'] })
+    expect(keyWords(container)).toEqual(['Behind', 'Fair', 'Good', 'Target', 'Forecast'])
+    expect(warned(spy, 'bullet-range-labels')).toHaveLength(0)
+    expect(warned(spy, 'rangeLabels has 1 names')).toHaveLength(1)
+  })
+
+  it('reads the key words from the messages', () => {
+    const { container } = render(
+      <ChartsProvider
+        messages={{ rangePoor: 'Słabo', legendTarget: 'Cel', legendForecast: 'Prognoza' }}
+      >
+        <BulletChart<Measure>
+          data={targets}
+          label="name"
+          value={(d) => d.value as number}
+          target="target"
+          ranges={(d) => d.ranges as readonly number[] | undefined}
+          forecast="forecast"
+          width={640}
+          title="Operating targets"
+        />
+      </ChartsProvider>,
+    )
+    expect(keyWords(container)).toEqual(['Słabo', 'Fair', 'Good', 'Cel', 'Prognoza'])
+  })
+
+  it('grows the chart by one 24 px key line and an 8 px gap under the rows', () => {
+    const { container } = renderBullet()
+    // 4 × 60 rows + 8 + 24.
+    expect(svgHeight(container)).toBe(272)
+    const key = container.querySelector('[data-ch-part="bullet-key"]')
+    // From the chart's left edge, under the rows.
+    expect(key).toHaveAttribute('transform', 'translate(-160,248)')
+    // 18 px swatch, 6 px gap, 7 px a character, 20 px between items.
+    expect(
+      parts(container, '[data-ch-part="bullet-key-item"]').map((g) => g.getAttribute('transform')),
+    ).toEqual([
+      'translate(0,0)',
+      'translate(72,0)',
+      'translate(144,0)',
+      'translate(216,0)',
+      'translate(302,0)',
+    ])
+  })
+
+  it('wraps the key on a narrow chart and grows by each line', () => {
+    const { container } = renderBullet({ width: 300 })
+    // Stacked rows 4 × 104, then two key lines: Forecast does not fit after Target in 300 px.
+    expect(svgHeight(container)).toBe(416 + 8 + 48)
+    expect(
+      parts(container, '[data-ch-part="bullet-key-item"]').map((g) => g.getAttribute('transform')),
+    ).toEqual([
+      'translate(0,0)',
+      'translate(72,0)',
+      'translate(144,0)',
+      'translate(216,0)',
+      'translate(0,24)',
+    ])
+  })
+
+  it('keeps a fixed height: the rows share what the key leaves', () => {
+    const { container } = renderBullet({ height: 300 })
+    expect(svgHeight(container)).toBe(300)
+    // 300 − 32 for the key, over 4 rows: 67 px each.
+    expect(num(bandRows(container)[1]?.[0], 'y')).toBe(67 + 67 / 2 - 10)
+  })
+})
+
+describe('<BulletChart> band names', () => {
+  it('names the bands of mixed two- and three-band rows, filling in after a short rangeLabels', () => {
+    quiet()
+    const data = [targets[0] as Measure, twoBands(targets[1] as Measure)]
+    // The second row: 84 in [0, 90) of a two-band row is level 1; with 95 it is level 3.
+    const rows = [data[0] as Measure, { ...(data[1] as Measure), value: 95 }]
+    const { container } = renderBullet({ data: rows, rangeLabels: ['Low', 'High'] })
+    // Three bands in use, two names: level 2 takes the second name, level 3 the default.
+    expect(keyWords(container)).toEqual(['Low', 'High', 'Good', 'Target'])
+    pressOn('ArrowDown')
+    expect(live(container)).toMatch(/, Good$/)
+    pressOn('ArrowDown')
+    expect(live(container)).toMatch(/, Good$/)
+  })
+
+  it('gives the last name to the best band of two-band rows when the names cover them', () => {
+    const data = targets.slice(0, 2).map(twoBands)
+    const rows = [data[0] as Measure, { ...(data[1] as Measure), value: 95 }]
+    const { container } = renderBullet({ data: rows, rangeLabels: ['Low', 'High'] })
+    expect(keyWords(container)).toEqual(['Low', 'High', 'Target'])
+    pressOn('ArrowDown')
+    expect(live(container)).toMatch(/, High$/)
+  })
+
+  it('gives the last of three names to the best band of every row, two bands or three', () => {
+    const data = [targets[0] as Measure, { ...twoBands(targets[1] as Measure), value: 95 }]
+    const { container } = renderBullet({ data, rangeLabels: ['Low', 'Mid', 'High'] })
+    expect(keyWords(container)).toEqual(['Low', 'Mid', 'High', 'Target'])
+    pressOn('ArrowDown')
+    expect(live(container)).toMatch(/, High$/)
+    pressOn('ArrowDown')
+    expect(live(container)).toMatch(/, High$/)
+  })
+})
+
+describe('<BulletChart> accessible text and keyboard', () => {
+  it('reads each row: label, value, target, difference and band', () => {
+    const { container } = renderBullet()
+    pressOn('ArrowDown')
+    expect(SPOKEN[0]).toBe('Gross margin, 36%, target 32%, +4 pts, Good')
+    expect(live(container)).toBe(`1 of 4, ${SPOKEN[0]}`)
+    pressOn('ArrowDown')
+    expect(live(container)).toBe(`2 of 4, ${SPOKEN[1]}`)
+  })
+
+  it('reads the forecast row with its forecast and the difference without the suffix', () => {
+    const { container } = renderBullet()
+    for (let i = 0; i < 4; i++) pressOn('ArrowDown')
+    expect(live(container)).toBe(`4 of 4, ${SPOKEN[3]}`)
+  })
+
+  it('skips a row with a missing value: it is not a point', () => {
+    quiet()
+    const onActiveChange = vi.fn()
+    const data = targets.map((t, i) => (i === 1 ? { ...t, value: null } : t))
+    const { container } = renderBullet({ data, onActiveChange })
+    for (let i = 0; i < 4; i++) pressOn('ArrowDown')
+    expect(onActiveChange.mock.calls.map((call) => call[0])).toEqual([0, 2, 3])
+    expect(live(container)).toBe(`3 of 3, ${SPOKEN[3]}`)
+  })
+
+  it('moves between rows with Up and Down and clears with Escape', () => {
+    const onActiveChange = vi.fn()
+    renderBullet({ onActiveChange })
+    pressOn('ArrowDown')
+    pressOn('ArrowDown')
+    pressOn('ArrowUp')
+    pressOn('Escape')
+    expect(onActiveChange.mock.calls.map((call) => call[0])).toEqual([0, 1, 0, null])
+    expect(onActiveChange.mock.calls[1]?.[1].datum).toBe(targets[1])
+  })
+
+  it.each(['Enter', ' '])('calls onSelect with the row id and datum on %j', (key) => {
+    const onSelect = vi.fn()
+    renderBullet({ onSelect, id: 'name' })
+    pressOn('ArrowDown')
+    pressOn('ArrowDown')
+    pressOn(key)
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(onSelect).toHaveBeenCalledWith(
+      'On-time completion',
+      expect.objectContaining({ id: 'On-time completion', datum: targets[1] }),
+    )
+  })
+
+  it('marks a controlled active row and dims no other row', () => {
+    const { container } = renderBullet({ activeId: 1 })
+    expect(bars(container).map((b) => b.getAttribute('data-ch-active'))).toEqual([
+      null,
+      'true',
+      null,
+      null,
+    ])
+    expect(container.querySelector('[data-ch-dimmed]')).toBeNull()
+  })
+
+  it('dims no other row on hover', () => {
+    const onActiveChange = vi.fn()
+    const { container } = renderBullet({ onActiveChange })
+    fireEvent.pointerEnter(parts(container, '[data-ch-part="bar-hit"]')[2] as Element)
+    expect(onActiveChange).toHaveBeenLastCalledWith(
+      2,
+      expect.objectContaining({ datum: targets[2] }),
+    )
+    expect(bars(container)[2]).toHaveAttribute('data-ch-active', 'true')
+    expect(container.querySelector('[data-ch-dimmed]')).toBeNull()
+  })
+})
+
+describe('<BulletChart> tooltip', () => {
+  const pill = (root: Element) =>
+    parts(root, '[data-ch-part="pill-segment"]').map((s) => ({
+      text: s.textContent,
+      tone: s.getAttribute('data-ch-tone'),
+    }))
+
+  it('shows label, value, target and the difference of a met row', () => {
+    const { container } = renderBullet({ activeId: 0 })
+    expect(pill(container)).toEqual([
+      { text: 'Gross margin', tone: null },
+      { text: pct(36), tone: null },
+      { text: `target ${pct(32)}`, tone: null },
+      { text: pts(4), tone: null },
+    ])
+  })
+
+  it('tones the difference of a missed row', () => {
+    const { container } = renderBullet({ activeId: 1 })
+    expect(pill(container)).toEqual([
+      { text: 'On-time completion', tone: null },
+      { text: pct(84), tone: null },
+      { text: `target ${pct(90)}`, tone: null },
+      { text: pts(-6), tone: 'loss' },
+    ])
+  })
+
+  it('adds the forecast of the forecast row', () => {
+    const { container } = renderBullet({ activeId: 3 })
+    expect(pill(container)).toEqual([
+      { text: 'Revenue, full year', tone: null },
+      { text: money(1520000), tone: null },
+      { text: `target ${money(2000000)}`, tone: null },
+      { text: `forecast ${money(1840000)}`, tone: null },
+      { text: `${moneySigned(-160000)} forecast`, tone: 'loss' },
+    ])
+  })
+
+  it('shows no tooltip with tooltip={false}', () => {
+    const { container } = renderBullet({ activeId: 0, tooltip: false })
+    expect(container.querySelector('[data-ch-part="tooltip"]')).toBeNull()
+  })
+
+  it('renders a tooltip function with the user row', () => {
+    const { getByTestId } = renderBullet({
+      activeId: 2,
+      tooltip: (point) => <span data-testid="custom">{(point.datum as Measure).name}</span>,
+    })
+    expect(getByTestId('custom')).toHaveTextContent('Crew utilization')
+  })
+})
+
+describe('<BulletChart> data table', () => {
+  const EMPTY = '—no value'
+  const table = () => screen.getByRole('table', { name: 'Operating targets' })
+  const headers = () =>
+    within(table())
+      .getAllByRole('columnheader')
+      .map((th) => th.textContent)
+  const rows = () =>
+    within(table())
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => [
+        within(row).getByRole('rowheader').textContent,
+        ...within(row)
+          .getAllByRole('cell')
+          .map((c) => c.textContent),
+      ])
+
+  it('lists every figure of "targets"', () => {
+    renderBullet()
+    expect(headers()).toEqual(['Name', 'Value', 'Target', 'Forecast', 'Difference', 'Range'])
+    expect(rows()).toEqual([
+      ['Gross margin', pct(36), pct(32), EMPTY, pts(4), 'Good'],
+      ['On-time completion', pct(84), pct(90), EMPTY, pts(-6), 'Fair'],
+      ['Crew utilization', pct(78), pct(75), EMPTY, pts(3), 'Fair'],
+      [
+        'Revenue, full year',
+        money(1520000),
+        money(2000000),
+        money(1840000),
+        `${moneySigned(-160000)} forecast`,
+        'Good',
+      ],
+    ])
+  })
+
+  it('has no Forecast column when no row has a forecast', () => {
+    renderBullet({ data: targets.map(({ forecast: _, ...t }) => t) })
+    expect(headers()).toEqual(['Name', 'Value', 'Target', 'Difference', 'Range'])
+  })
+
+  it('has no Range column without ranges, and no Target column without targets', () => {
+    renderBullet({ data: targets.map(({ ranges: _, target: __, ...t }) => t) })
+    expect(headers()).toEqual(['Name', 'Value', 'Forecast', 'Difference'])
+  })
+
+  it('takes the default headers from the messages when the accessors are functions', () => {
+    renderBullet({
+      label: (d) => d.name,
+      target: (d) => d.target,
+      forecast: (d) => d.forecast,
+    })
+    expect(headers()).toEqual(['Item', 'Value', 'Target', 'Forecast', 'Difference', 'Range'])
+  })
+
+  it('renames columns and the caption through dataTable options', () => {
+    renderBullet({ dataTable: { caption: 'Targets', columns: { Target: 'Goal' } } })
+    const named = screen.getByRole('table', { name: 'Targets' })
+    expect(
+      within(named)
+        .getAllByRole('columnheader')
+        .map((th) => th.textContent),
+    ).toEqual(['Name', 'Value', 'Goal', 'Forecast', 'Difference', 'Range'])
+  })
+
+  it('renders no table with dataTable={false}', () => {
+    renderBullet({ dataTable: false })
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('keeps the row of a missing value with empty cells but its target', () => {
+    quiet()
+    renderBullet({ data: targets.map((t, i) => (i === 1 ? { ...t, value: null } : t)) })
+    expect(rows()[1]).toEqual(['On-time completion', EMPTY, pct(90), EMPTY, EMPTY, EMPTY])
+  })
+})
+
+describe('<BulletChart> server rendering and hydration (review focus 6)', () => {
+  const element = () => (
+    <BulletChart<Measure>
+      data={targets}
+      label="name"
+      value={(d) => d.value as number}
+      target="target"
+      ranges={(d) => d.ranges as readonly number[] | undefined}
+      forecast="forecast"
+      rowFormat="format"
+      title="Operating targets"
+    />
+  )
+  const drawn = (root: Element) => ({
+    height: svgHeight(root),
+    layout: root.querySelector('[data-ch-part="bullet"]')?.getAttribute('data-ch-layout'),
+    key: keyWords(root),
+    bars: bars(root).length,
+  })
+
+  async function hydrateAt(width: number) {
+    const html = renderToString(element())
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width,
+    } as DOMRect)
+    const container = document.createElement('div')
+    container.innerHTML = html
+    const server = drawn(container)
+    document.body.appendChild(container)
+    const onRecoverableError = vi.fn()
+    let root: ReturnType<typeof hydrateRoot> | undefined
+    await act(async () => {
+      root = hydrateRoot(container, element(), { onRecoverableError })
+    })
+    const client = drawn(container)
+    await act(async () => {
+      root?.unmount()
+    })
+    container.remove()
+    return { server, client, errors, onRecoverableError }
+  }
+
+  it('renders at initialWidth on the server as the first client render at that width', async () => {
+    const { server, client, errors, onRecoverableError } = await hydrateAt(640)
+    expect(server).toEqual({
+      height: 272,
+      layout: 'columns',
+      key: ['Poor', 'Fair', 'Good', 'Target', 'Forecast'],
+      bars: 4,
+    })
+    expect(client).toEqual(server)
+    expect(onRecoverableError).not.toHaveBeenCalled()
+    expect(errors).not.toHaveBeenCalled()
+  })
+
+  it('hydrates at a narrow measured width without an error, then stacks', async () => {
+    const { server, client, errors, onRecoverableError } = await hydrateAt(300)
+    expect(server.layout).toBe('columns')
+    expect(client).toEqual({ ...server, height: 472, layout: 'stacked' })
+    expect(onRecoverableError).not.toHaveBeenCalled()
+    expect(errors).not.toHaveBeenCalled()
+  })
+
+  it('renders the server markup without NaN, deterministically', () => {
+    const html = renderToString(element())
+    expect(html).toBe(renderToString(element()))
+    expect(html).not.toContain('NaN')
+  })
+})
+
+describe('<BulletChart> stable registration (review focus 7)', () => {
+  it('re-renders with inline accessors without a render loop and keeps its points', () => {
+    let commits = 0
+    const onActiveChange = vi.fn()
+    const chart = () => (
+      <Profiler id="bullet" onRender={() => commits++}>
+        <BulletChart<Measure>
+          data={targets}
+          label={(d) => d.name}
+          value={(d) => d.value as number}
+          target={(d) => d.target}
+          ranges={(d) => d.ranges as readonly number[] | undefined}
+          forecast={(d) => d.forecast}
+          rowFormat={(d) => d.format}
+          id={(d) => d.name}
+          width={640}
+          title="Operating targets"
+          onActiveChange={onActiveChange}
+        />
+      </Profiler>
+    )
+    const { rerender, container } = render(chart())
+    const first = commits
+    expect(first).toBeLessThanOrEqual(3)
+    rerender(chart())
+    rerender(chart())
+    // Each rerender commits once or twice (the points re-register), never in a loop.
+    expect(commits - first).toBeLessThanOrEqual(4)
+    expect(onActiveChange).not.toHaveBeenCalled()
+    for (let i = 0; i < 4; i++) pressOn('ArrowDown')
+    expect(onActiveChange.mock.calls.map((call) => call[0])).toEqual([
+      'Gross margin',
+      'On-time completion',
+      'Crew utilization',
+      'Revenue, full year',
+    ])
+    expect(live(container)).toBe(`4 of 4, ${SPOKEN[3]}`)
   })
 })
