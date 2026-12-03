@@ -66,6 +66,10 @@
           "slug": "comparison-bars"
         },
         {
+          "label": "BulletChart",
+          "slug": "bullet-chart"
+        },
+        {
           "label": "RankedBars",
           "slug": "ranked-bars"
         },

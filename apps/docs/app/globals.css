@@ -1283,6 +1283,19 @@ tbody th {
   fill: var(--ch-grid);
 }
 
+/* The grey bands of a bullet row: the worse band darker, as BulletChart shades them. */
+.ct-band-dark {
+  fill: color-mix(in srgb, var(--ch-neutral) 64%, var(--ch-surface));
+}
+
+.ct-band-light {
+  fill: color-mix(in srgb, var(--ch-neutral) 24%, var(--ch-surface));
+}
+
+.ct-ink {
+  fill: var(--ch-ink);
+}
+
 /* A planned amount, hatched: an outline and diagonal strokes in the accent. */
 .ct-hatch {
   fill: none;

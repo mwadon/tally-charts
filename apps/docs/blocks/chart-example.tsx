@@ -46,6 +46,9 @@ const placeholderHeight = (height: number | undefined) =>
 const NARROW_CHART_HEIGHTS: Readonly<Record<string, number>> = {
   'formatting/formatters': 469,
   'thresholds/heatmap-legend': 479,
+  'bullet-chart/costs': 448,
+  'bullet-chart/forecast': 368,
+  'bullet-chart/plain': 520,
   'comparison-bars/revenue-by-region': 442,
   'donut-chart/many-parts': 440,
   'dot-histogram/invoice-days-overdue': 269,

@@ -11,6 +11,7 @@ export const thumbNames = [
   'grouped-bars',
   'stacked-bars',
   'comparison-bars',
+  'bullet',
   'ranked-bars',
   'waterfall-chart',
   'bridge-chart',
@@ -95,6 +96,22 @@ const THUMBS: Record<ThumbName, ReactNode> = {
       <rect className="ct-accent" x="33" y="26" width="18" height="24" />
       <rect className="ct-plan" x="68" y="10" width="18" height="40" />
       <rect className="ct-accent" x="89" y="4" width="18" height="46" />
+    </>
+  ),
+  bullet: (
+    <>
+      <rect className="ct-band-dark" x="8" y="4" width="56" height="12" />
+      <rect className="ct-band-light" x="64" y="4" width="48" height="12" />
+      <rect className="ct-accent" x="8" y="8" width="78" height="4" />
+      <rect className="ct-ink" x="72" y="2" width="2" height="16" />
+      <rect className="ct-band-dark" x="8" y="22" width="40" height="12" />
+      <rect className="ct-band-light" x="48" y="22" width="64" height="12" />
+      <rect className="ct-loss" x="8" y="26" width="46" height="4" />
+      <rect className="ct-ink" x="66" y="20" width="2" height="16" />
+      <rect className="ct-band-dark" x="8" y="40" width="64" height="12" />
+      <rect className="ct-band-light" x="72" y="40" width="40" height="12" />
+      <rect className="ct-accent" x="8" y="44" width="92" height="4" />
+      <rect className="ct-ink" x="84" y="38" width="2" height="16" />
     </>
   ),
   'ranked-bars': (

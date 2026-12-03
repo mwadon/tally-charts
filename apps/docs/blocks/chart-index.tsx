@@ -29,7 +29,7 @@ export const chartIndexBlock = defineBlock({
   icon: 'layout-grid',
   description: 'A tile per chart type: a small drawing, the name, one sentence and a link.',
   defaultProps: {
-    heading: 'Nineteen charts, one grammar',
+    heading: 'Twenty charts, one grammar',
     items: [
       {
         label: 'BarChart',
