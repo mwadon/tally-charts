@@ -900,6 +900,21 @@ describe('theme.css', () => {
       expect(rule).toContain('[data-ch-part="bullet-outline"]')
     })
 
+    it('grows the outline and the hatch with the bar on entry, from the plot start', () => {
+      // view-box: the origin is the plot's x = 0, where the bar starts, so the hatch scales from
+      // there with the bar instead of from its own left edge.
+      expect(css).toMatch(
+        /\[data-ch-part="bullet-outline"\],\s*\[data-ch-part="bullet-forecast"\] \{\s*transform-box: view-box;\s*transform-origin: 0 0;\s*\}/,
+      )
+      expect(css).toMatch(
+        /\[data-ch-animate="true"\] \[data-ch-part="bullet-outline"\],\s*\[data-ch-animate="true"\] \[data-ch-part="bullet-forecast"\] \{\s*animation: ch-grow-x var\(--ch-duration\) var\(--ch-ease\) both;\s*\}/,
+      )
+      // The same keyframes and the same reduced-motion switch as the bar.
+      expect(css).toMatch(
+        /@media \(prefers-reduced-motion: reduce\) \{\s*\[data-ch-root\] \*,[^}]*animation: none !important;/,
+      )
+    })
+
     it('draws the key swatches like the marks: band shades with a grid border, ink tick, outlined hatch', () => {
       expect(css).toContain(
         `[data-ch-part="bullet-key-item"][data-ch-kind="band"] rect {\n  fill: ${bandFill(3)};\n  stroke: var(--ch-grid);\n  stroke-width: 1px;`,

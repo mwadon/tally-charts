@@ -366,3 +366,8 @@ Decided during implementation (2026-12-03, by the author; reported to the owner)
 - The bars keep the library's entry animation (off under reduced motion).
 - `ComparisonBars` and `BulletChart` share their column and stacked layout in the internal
   `row-layout.ts`.
+- From the final review: figures are formatted only when finite (a function `format` no longer
+  prints "NaN"); the data table's Difference column appears only when some row has a target;
+  the default `max` without ranges is `min + (largest − min) × 1.1` (10% headroom measured
+  from `min`, the same as "× 1.1" when `min` is 0); a hatch of zero width is not drawn and not
+  listed in the key; the outline and the hatch animate in with the bar.

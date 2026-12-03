@@ -119,6 +119,21 @@ describe('bulletGeometry scale', () => {
     expect(g.max).toBe(1)
     expect(g.value).toBe(0)
   })
+  it('leaves headroom from the scale start on a negative scale', () => {
+    // min + (largest − min) × 1.1 = −10 + 5 × 1.1.
+    const g = bulletGeometry(make({ value: -5, target: -8, min: -10 }))
+    expect(g.max).toBeCloseTo(-4.5)
+    expect(g.value).toBeCloseTo(5 / 5.5)
+    expect(g.value).toBeLessThan(1)
+  })
+  it('leaves headroom from a positive scale start', () => {
+    const g = bulletGeometry(make({ value: 40, min: 20 }))
+    expect(g.max).toBeCloseTo(42)
+  })
+  it('uses min + 1 when the headroom rule is not above min', () => {
+    const g = bulletGeometry(make({ value: -12, min: -10 }))
+    expect(g.max).toBe(-9)
+  })
   it('never yields a negative fraction', () => {
     const g = bulletGeometry(make({ value: -8, target: -3, forecast: -1, min: 0, max: 50 }))
     for (const f of [g.value, g.target, g.forecastEnd]) {

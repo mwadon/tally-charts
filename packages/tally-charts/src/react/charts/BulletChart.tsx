@@ -63,8 +63,9 @@ export type BulletChartProps<D> = ChartName &
     /** Start of the row's scale. Default 0. */
     min?: Accessor<D, number | undefined>
     /**
-     * End of the row's scale. Default: the last number of `ranges`, or else 1.1 times the largest
-     * of value, target and forecast; it grows to any of them that lies beyond it.
+     * End of the row's scale. Default: the last number of `ranges`, or else `min` plus 1.1 times
+     * the distance from `min` to the largest of value, target and forecast (`min` + 1 when that is
+     * not above `min`); it grows to any of them that lies beyond it.
      */
     max?: Accessor<D, number | undefined>
     /** Row id passed to onSelect and onActiveChange. Default: the data index. */
@@ -136,6 +137,10 @@ export interface BulletRow<D> {
   forecastText: string
   /** The forecast text, else the value text. */
   headline: string
+  /** The target is a finite number. */
+  hasTarget: boolean
+  /** The forecast is a finite number. */
+  hasForecast: boolean
   /** The signed difference, "+4 pts" or "−$160K"; '' without a status or a value. */
   delta: string
   /** The difference as the chart shows it: "+4 pts" or "−$160K forecast". */
@@ -241,6 +246,18 @@ function gradedBands<D>(rows: readonly BulletRow<D>[]): number {
   )
 }
 
+/** Where a row's bar ends, as a fraction of its scale: 0 without a bar. */
+const barEndOf = (g: BulletGeometry) => (Number.isFinite(g.value) ? g.value : 0)
+
+/**
+ * Whether a row draws its hatch: a drawable row whose forecast ends past its bar. A value and a
+ * forecast that both clamp to the scale end leave no hatch to draw.
+ */
+const hatches = <D,>(r: BulletRow<D>) =>
+  r.geometry.drawable &&
+  Number.isFinite(r.geometry.forecastEnd) &&
+  r.geometry.forecastEnd > barEndOf(r.geometry)
+
 /** The bands, forecast, bar, ticks and texts of every row, in the layout the width calls for. */
 function BulletRows<D>(props: {
   rows: readonly BulletRow<D>[]
@@ -282,7 +299,7 @@ function BulletRows<D>(props: {
         const mid = mids[i]
         const g = r.geometry
         if (mid === undefined || !g.drawable) return null
-        const barEnd = Number.isFinite(g.value) ? g.value : 0
+        const barEnd = barEndOf(g)
         const end = Math.max(barEnd, Number.isFinite(g.forecastEnd) ? g.forecastEnd : 0)
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: one group per data row, in order
@@ -309,7 +326,7 @@ function BulletRows<D>(props: {
                 rx={BAR_RADIUS + OUTLINE}
               />
             ) : null}
-            {Number.isFinite(g.forecastEnd) ? (
+            {hatches(r) ? (
               <rect
                 data-ch-part="bullet-forecast"
                 data-ch-tone={r.barTone}
@@ -477,6 +494,8 @@ export function BulletChart<D>({
             { signed: true },
           )
         : create(spec, { signed: true })
+      // Only finite figures are formatted: a user format function would print NaN.
+      const text = (n: number) => (Number.isFinite(n) ? fmt(n) : '')
       const rowSide = getGood?.(d, i)
       const v = toNumber(getValue(d, i))
       const t = getTarget ? toNumber(getTarget(d, i)) : Number.NaN
@@ -495,10 +514,13 @@ export function BulletChart<D>({
       const known = Number.isFinite(v)
       const hasForecast = Number.isFinite(f)
       const missed = known && geometry.status === 'missed'
-      const valueText = fmt(v)
-      const forecastText = fmt(f)
+      const valueText = text(v)
+      const forecastText = text(f)
       // A row without a value draws no difference, even when its forecast has a status.
-      const delta = known && geometry.status !== 'none' ? signed(geometry.delta) : ''
+      const delta =
+        known && geometry.status !== 'none' && Number.isFinite(geometry.delta)
+          ? signed(geometry.delta)
+          : ''
       return {
         key: String(i),
         rowId: getId ? getId(d, i) : i,
@@ -512,11 +534,13 @@ export function BulletChart<D>({
         textTone: missed ? 'loss' : undefined,
         valueText,
         targetText: Number.isFinite(t)
-          ? formatMessage(messages.target ?? TARGET, { value: fmt(t) })
+          ? formatMessage(messages.target ?? TARGET, { value: text(t) })
           : '',
-        targetValue: fmt(t),
+        targetValue: text(t),
         forecastText,
         headline: known ? forecastText || valueText : '',
+        hasTarget: Number.isFinite(t),
+        hasForecast,
         delta,
         deltaText:
           delta && hasForecast
@@ -599,12 +623,10 @@ export function BulletChart<D>({
   // Only rows with a value draw a bar, so a missing value never reaches <Bars> as NaN and is not
   // a point.
   const barRows = useMemo(() => rows.filter((r) => Number.isFinite(r.bar)), [rows])
-  const hasTargets = rows.some((r) => r.targetText !== '')
-  const hasForecasts = rows.some((r) => r.forecastText !== '')
+  const hasTargets = rows.some((r) => r.hasTarget)
+  const hasForecasts = rows.some((r) => r.hasForecast)
   // The key lists the hatch only when some row draws one (the condition BulletRows draws it on).
-  const drawsForecast = rows.some(
-    (r) => r.geometry.drawable && Number.isFinite(r.geometry.forecastEnd),
-  )
+  const drawsForecast = rows.some(hatches)
   const anyGraded = gradedBands(rows) > 0
 
   // The key: the band shades graded rows use, worst first; the target tick once the key is drawn
@@ -670,7 +692,7 @@ export function BulletChart<D>({
   }
 
   const forecastOf = (r: BulletRow<D>) =>
-    r.forecastText ? formatMessage(messages.forecast ?? FORECAST, { value: r.forecastText }) : ''
+    r.hasForecast ? formatMessage(messages.forecast ?? FORECAST, { value: r.forecastText }) : ''
   // The spoken text: the parts the row has. The difference drops the "forecast" suffix, as the
   // forecast is read just before it.
   const ariaOf = (r: BulletRow<D>) =>
@@ -712,10 +734,14 @@ export function BulletChart<D>({
                 },
               ]
             : []),
-          {
-            header: messages.headerDifference ?? HEADER_DIFFERENCE,
-            value: (r) => r.deltaText,
-          },
+          ...(hasTargets
+            ? [
+                {
+                  header: messages.headerDifference ?? HEADER_DIFFERENCE,
+                  value: (r: BulletRow<D>) => r.deltaText,
+                },
+              ]
+            : []),
           ...(anyGraded
             ? [
                 {

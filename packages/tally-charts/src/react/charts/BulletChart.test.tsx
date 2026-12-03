@@ -1116,9 +1116,16 @@ describe('<BulletChart> data table', () => {
     expect(headers()).toEqual(['Name', 'Value', 'Target', 'Difference', 'Range'])
   })
 
-  it('has no Range column without ranges, and no Target column without targets', () => {
+  it('has no Range column without ranges, and no Target or Difference column without targets', () => {
     renderBullet({ data: targets.map(({ ranges: _, target: __, ...t }) => t) })
-    expect(headers()).toEqual(['Name', 'Value', 'Forecast', 'Difference'])
+    expect(headers()).toEqual(['Name', 'Value', 'Forecast'])
+  })
+
+  it('keeps the Difference column once one row has a target', () => {
+    const data = targets.map(({ ranges: _, target, ...t }, i) => (i === 0 ? { ...t, target } : t))
+    renderBullet({ data })
+    expect(headers()).toEqual(['Name', 'Value', 'Target', 'Forecast', 'Difference'])
+    expect(rows()[1]).toEqual(['On-time completion', pct(84), EMPTY, EMPTY, EMPTY])
   })
 
   it('takes the default headers from the messages when the accessors are functions', () => {
@@ -1263,5 +1270,192 @@ describe('<BulletChart> stable registration (review focus 7)', () => {
       'Revenue, full year',
     ])
     expect(live(container)).toBe(`4 of 4, ${SPOKEN[3]}`)
+  })
+})
+
+describe('<BulletChart> function formats (final review 1)', () => {
+  const jobs = (v: number) => `${v} jobs`
+  const table = () => screen.getByRole('table', { name: 'Operating targets' })
+  const headers = () =>
+    within(table())
+      .getAllByRole('columnheader')
+      .map((th) => th.textContent)
+  const tableRows = () =>
+    within(table())
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => [
+        within(row).getByRole('rowheader').textContent,
+        ...within(row)
+          .getAllByRole('cell')
+          .map((c) => c.textContent),
+      ])
+  const pill = (root: Element) =>
+    parts(root, '[data-ch-part="pill-segment"]').map((s) => s.textContent)
+  const EMPTY = '—no value'
+
+  it.each([
+    ['without a forecast prop', undefined],
+    ['with a forecast no row has', 'forecast'],
+  ] as const)('prints no NaN and no Forecast column with a function format, %s', (_, forecast) => {
+    quiet()
+    const data: Measure[] = [
+      { name: 'Full', value: 40, target: 30 },
+      { name: 'No target', value: 20 },
+      { name: 'No value', value: null, target: 10 },
+    ]
+    const { container, rerender } = renderBullet({
+      data,
+      format: jobs,
+      rowFormat: undefined,
+      forecast,
+      ranges: undefined,
+    })
+    expect(document.body.innerHTML).not.toContain('NaN')
+    expect(headers()).toEqual(['Name', 'Value', 'Target', 'Difference'])
+    expect(tableRows()).toEqual([
+      ['Full', '40 jobs', '30 jobs', '10 jobs'],
+      ['No target', '20 jobs', EMPTY, EMPTY],
+      ['No value', EMPTY, '10 jobs', EMPTY],
+    ])
+    expect(texts(container, 'left', 'row-sublabel')).toEqual(['target 30 jobs', 'target 10 jobs'])
+    expect(texts(container, 'right')).toEqual(['40 jobs', '20 jobs'])
+    expect(texts(container, 'right', 'row-sublabel')).toEqual(['10 jobs'])
+    expect(keyWords(container)).toEqual([])
+    pressOn('ArrowDown')
+    expect(live(container)).toBe('1 of 2, Full, 40 jobs, target 30 jobs, 10 jobs')
+    pressOn('ArrowDown')
+    expect(live(container)).toBe('2 of 2, No target, 20 jobs')
+    rerender(
+      <BulletChart<Measure>
+        data={data}
+        label="name"
+        value={(d) => d.value as number}
+        target="target"
+        forecast={forecast}
+        format={jobs}
+        width={640}
+        title="Operating targets"
+        animate={false}
+        activeId={1}
+      />,
+    )
+    expect(pill(container)).toEqual(['No target', '20 jobs'])
+    expect(document.body.innerHTML).not.toContain('NaN')
+  })
+
+  it('prints no NaN with a rowFormat accessor that returns a function', () => {
+    quiet()
+    const data: Measure[] = [
+      { name: 'Full', value: 40, target: 30, forecast: 50 },
+      { name: 'No target', value: 20 },
+      { name: 'No forecast', value: 10, target: 15 },
+      { name: 'No value', value: null, target: 10 },
+    ]
+    const { container } = renderBullet({ data, rowFormat: () => jobs, ranges: undefined })
+    expect(document.body.innerHTML).not.toContain('NaN')
+    expect(headers()).toEqual(['Name', 'Value', 'Target', 'Forecast', 'Difference'])
+    expect(tableRows()).toEqual([
+      ['Full', '40 jobs', '30 jobs', '50 jobs', '20 jobs forecast'],
+      ['No target', '20 jobs', EMPTY, EMPTY, EMPTY],
+      ['No forecast', '10 jobs', '15 jobs', EMPTY, '-5 jobs'],
+      ['No value', EMPTY, '10 jobs', EMPTY, EMPTY],
+    ])
+    expect(texts(container, 'left', 'row-sublabel')).toEqual([
+      'target 30 jobs',
+      'target 15 jobs',
+      'target 10 jobs',
+    ])
+    expect(texts(container, 'right')).toEqual(['50 jobs', '20 jobs', '10 jobs'])
+    pressOn('ArrowDown')
+    expect(live(container)).toBe('1 of 3, Full, 40 jobs, target 30 jobs, forecast 50 jobs, 20 jobs')
+    pressOn('ArrowDown')
+    expect(live(container)).toBe('2 of 3, No target, 20 jobs')
+    pressOn('ArrowDown')
+    expect(live(container)).toBe('3 of 3, No forecast, 10 jobs, target 15 jobs, -5 jobs')
+    expect(pill(container)).toEqual(['No forecast', '10 jobs', 'target 15 jobs', '-5 jobs'])
+    expect(document.body.innerHTML).not.toContain('NaN')
+  })
+})
+
+describe('<BulletChart> repeated ids (spec §6)', () => {
+  it('warns about repeated ids and does not throw', () => {
+    const spy = quiet()
+    const { container } = renderBullet({ id: (d, i) => (i < 2 ? 'same' : d.name) })
+    expect(warned(spy, 'duplicate id')).toHaveLength(1)
+    expect(bars(container)).toHaveLength(4)
+    for (let i = 0; i < 4; i++) pressOn('ArrowDown')
+    expect(live(container)).toBe(`4 of 4, ${SPOKEN[3]}`)
+  })
+})
+
+describe('<BulletChart> forecast clamped to the scale end (final review 7)', () => {
+  it('draws no zero-width hatch and lists no forecast when value and forecast both clamp to max', () => {
+    quiet()
+    const data: Measure[] = [
+      { name: 'Over', value: 120, forecast: 150, target: 80, ranges: [40, 100], max: 100 },
+    ]
+    const { container } = renderBullet({ data })
+    expect(forecasts(container)).toHaveLength(0)
+    expect(keyWords(container)).toEqual(['Poor', 'Good', 'Target'])
+    // The outline still frames the full bar.
+    expect(parts(container, '[data-ch-part="bullet-outline"]')).toHaveLength(1)
+  })
+
+  it('still draws and lists a hatch that keeps some width at the scale end', () => {
+    quiet()
+    const data: Measure[] = [
+      { name: 'Near', value: 90, forecast: 150, target: 80, ranges: [40, 100], max: 100 },
+    ]
+    const { container } = renderBullet({ data })
+    expect(forecasts(container)).toHaveLength(1)
+    expect(num(forecasts(container)[0], 'width')).toBeGreaterThan(0)
+    expect(keyWords(container)).toEqual(['Poor', 'Good', 'Target', 'Forecast'])
+  })
+})
+
+describe('<BulletChart> layout props (review focus 6)', () => {
+  it('sizes each row from rowHeight', () => {
+    const { container } = renderBullet({ rowHeight: 40, legend: false })
+    expect(svgHeight(container)).toBe(160)
+    const [first, second] = bandRows(container)
+    // 20 px bands centred in 40 px rows.
+    expect(num(first?.[0], 'y')).toBe(10)
+    expect(num(second?.[0], 'y')).toBe(50)
+  })
+
+  it('takes the label column width from labelWidth', () => {
+    const { container } = renderBullet({ labelWidth: 120, legend: false })
+    expect(container.querySelector('svg > g')).toHaveAttribute('transform', 'translate(120,0)')
+    const end = bandRows(container)[0]?.at(-1)
+    expect(num(end, 'x') + num(end, 'width')).toBeCloseTo(640 - 120 - TARGETS_VALUE_COLUMN)
+  })
+
+  it('lets a user margin win over the computed one', () => {
+    const { container } = renderBullet({
+      margin: { left: 100, top: 12, bottom: 8 },
+      legend: false,
+    })
+    expect(container.querySelector('svg > g')).toHaveAttribute('transform', 'translate(100,12)')
+    expect(svgHeight(container)).toBe(240 + 12 + 8)
+    const end = bandRows(container)[0]?.at(-1)
+    expect(num(end, 'x') + num(end, 'width')).toBeCloseTo(640 - 100 - TARGETS_VALUE_COLUMN)
+  })
+
+  it('draws a single-row chart: one row of marks, its key and its reading', () => {
+    const data = targets.slice(0, 1)
+    const { container } = renderBullet({ data })
+    expect(bandRows(container)).toHaveLength(1)
+    expect(bars(container)).toHaveLength(1)
+    expect(ticks(container)).toHaveLength(1)
+    expect(forecasts(container)).toHaveLength(0)
+    // One 60 px row, then the 8 px gap and one 24 px key line.
+    expect(svgHeight(container)).toBe(60 + 8 + 24)
+    expect(keyWords(container)).toEqual(['Poor', 'Fair', 'Good', 'Target'])
+    const tick = ticks(container)[0]
+    expect(num(tick, 'x') + 1.5).toBeCloseTo((32 / 50) * W_SHORT)
+    expect(num(tick, 'y')).toBe(30 - 14)
+    pressOn('ArrowDown')
+    expect(live(container)).toBe(`1 of 1, ${SPOKEN[0]}`)
   })
 })

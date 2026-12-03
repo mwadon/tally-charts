@@ -71,11 +71,13 @@ export function bulletGeometry(input: BulletInput): BulletGeometry {
   if (explicitMax !== undefined) {
     max = explicitMax
   } else {
+    // Headroom from the scale start: 1.1 times the distance from min to the largest figure.
+    const headroom = min + (largest - min) * 1.1
     const fromScale =
       edges.length > 0
         ? edges[edges.length - 1]!
-        : Number.isFinite(largest) && largest * 1.1 > min
-          ? largest * 1.1
+        : Number.isFinite(headroom) && headroom > min
+          ? headroom
           : min + 1
     max = Number.isFinite(largest) && largest > fromScale ? largest : fromScale
   }

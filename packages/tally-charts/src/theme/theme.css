@@ -416,6 +416,19 @@
   animation: ch-grow-x var(--ch-duration) var(--ch-ease) both;
 }
 
+/* The bullet's outline and hatch grow with its bar, which starts at the plot's x = 0: the
+   view-box origin is that x, so the hatch scales from the bar's start, not its own. */
+[data-ch-part="bullet-outline"],
+[data-ch-part="bullet-forecast"] {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+[data-ch-animate="true"] [data-ch-part="bullet-outline"],
+[data-ch-animate="true"] [data-ch-part="bullet-forecast"] {
+  animation: ch-grow-x var(--ch-duration) var(--ch-ease) both;
+}
+
 @keyframes ch-grow-y {
   from {
     transform: scaleY(0);
