@@ -1,6 +1,7 @@
 import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
 import { getContentSource } from '../lib/content'
+import { blockMarkdown, linkRowMarkdown } from './block-markdown'
 import { LinkRowView } from './home-views'
 
 export const linkRowSchema = z.object({
@@ -37,5 +38,6 @@ export const linkRowBlock = defineBlock({
     items: [{ label: 'GitHub', href: 'https://github.com/' }],
   },
   propsSchema: linkRowSchema,
+  markdown: blockMarkdown(linkRowSchema, linkRowMarkdown),
   component: LinkRow,
 })

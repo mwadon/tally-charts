@@ -58,10 +58,14 @@ test('next.config sends the headers on every path', async () => {
   expect(rules[0]?.headers).toEqual(securityHeaders())
 })
 
-test('next.config rewrites ?_editor=1 requests before the static pages are looked up', async () => {
+test('next.config rewrites ?_editor=1 requests and .md URLs before the static pages are looked up', async () => {
   const rewrites = await config.rewrites?.()
 
-  expect(rewrites).toEqual({ beforeFiles: editorRewrites(), afterFiles: [], fallback: [] })
+  expect(rewrites).toEqual({
+    beforeFiles: [...editorRewrites(), { source: '/:path*.md', destination: '/md/:path*' }],
+    afterFiles: [],
+    fallback: [],
+  })
 })
 
 test('next.config redirects /docs to the first docs page', async () => {

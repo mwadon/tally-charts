@@ -1,6 +1,7 @@
 import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
 import { LazyMount } from '../app/_components/lazy-mount'
+import { blockMarkdown, visualLanguageMarkdown } from './block-markdown'
 import { exampleIds } from './chart-example'
 import { VisualLanguageView } from './home-views'
 import { loadExamples } from './load-example'
@@ -60,5 +61,6 @@ export const visualLanguageBlock = defineBlock({
     ],
   },
   propsSchema: visualLanguageSchema,
+  markdown: blockMarkdown(visualLanguageSchema, visualLanguageMarkdown),
   component: VisualLanguage,
 })

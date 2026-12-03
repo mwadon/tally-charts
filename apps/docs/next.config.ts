@@ -20,7 +20,12 @@ const config: NextConfig = {
   // which mounts the editor whether or not the page exists yet, so the public pages stay static
   // and never read the query. The browser URL is unchanged.
   async rewrites() {
-    return { beforeFiles: editorRewrites(), afterFiles: [], fallback: [] }
+    return {
+      // `/index.md`, `/docs/line-chart.md`: the page as Markdown for agents (`app/md`).
+      beforeFiles: [...editorRewrites(), { source: '/:path*.md', destination: '/md/:path*' }],
+      afterFiles: [],
+      fallback: [],
+    }
   },
   // /docs has no page of its own.
   async redirects() {

@@ -1,6 +1,7 @@
 import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
 import { blockError } from './block-error'
+import { blockMarkdown, propsTableMarkdown } from './block-markdown'
 import { PropsTableView, type SymbolName, symbols } from './props-table-view'
 
 /** The public symbols of the API model, for the editor's dropdown and for the schema. */
@@ -26,5 +27,6 @@ export const propsTableBlock = defineBlock({
   description: 'The props or parameters of a component or function, generated from its source.',
   defaultProps: { symbol: 'LineChart' },
   propsSchema: propsTableSchema,
+  markdown: blockMarkdown(propsTableSchema, propsTableMarkdown),
   component: PropsTable,
 })

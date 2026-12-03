@@ -2,6 +2,7 @@ import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
 import { LazyMount } from '../app/_components/lazy-mount'
 import { examples } from '../examples.generated'
+import { blockMarkdown, galleryMarkdown } from './block-markdown'
 import { exampleIds } from './chart-example'
 import { GalleryView } from './home-views'
 import { loadExamples } from './load-example'
@@ -88,5 +89,6 @@ export const galleryBlock = defineBlock({
     items: [{ exampleId: 'bar-chart/margin-by-week', label: 'Margin', caption: 'Margin by week' }],
   },
   propsSchema: gallerySchema,
+  markdown: blockMarkdown(gallerySchema, galleryMarkdown),
   component: Gallery,
 })
