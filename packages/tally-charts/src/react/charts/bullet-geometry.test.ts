@@ -182,3 +182,56 @@ describe('bulletGeometry forecast', () => {
     expect(g.outside).toBe(true)
   })
 })
+
+describe('bulletGeometry follow-ups', () => {
+  it('places a value on a scale with a nonzero min', () => {
+    expect(bulletGeometry(make({ value: 30, min: 10, max: 50 })).value).toBeCloseTo(0.5)
+  })
+  it('has no bands when the scale cannot be drawn', () => {
+    const g = bulletGeometry(make({ value: 50, ranges: [20, 32, 50], min: 50, max: 50 }))
+    expect(g.drawable).toBe(false)
+    expect(g.bands).toEqual([])
+  })
+  it('orders the band levels darkest last under good down', () => {
+    const g = bulletGeometry(make({ value: 10, ranges: [20, 32, 50], good: 'down' }))
+    expect(g.bands.map((b) => b.level)).toEqual([3, 2, 1])
+    expect(bulletGeometry(make({ value: 10, ranges: [20, 50], good: 'down' })).bands).toEqual([
+      { from: 0, to: 0.4, level: 3 },
+      { from: 0.4, to: 1, level: 1 },
+    ])
+  })
+  it('leaves a row with a single range ungraded, like a track', () => {
+    const g = bulletGeometry(make({ value: 30, target: 20, ranges: [50] }))
+    expect(g.rangesValid).toBe(true)
+    expect(g.max).toBe(50)
+    expect(g.bands).toEqual([{ from: 0, to: 1, level: 3 }])
+    expect(g.level).toBeUndefined()
+  })
+  it('grades two bands', () => {
+    expect(bulletGeometry(make({ value: 30, ranges: [20, 50] })).level).toBe(3)
+    expect(bulletGeometry(make({ value: 10, ranges: [20, 50] })).level).toBe(1)
+  })
+  it('has no status with a value but no target', () => {
+    const g = bulletGeometry(make({ value: 30, ranges: [20, 50] }))
+    expect(g.status).toBe('none')
+    expect(g.delta).toBeNaN()
+  })
+  it('meets a target exactly under good down', () => {
+    const g = bulletGeometry(make({ value: 40, target: 40, max: 100, good: 'down' }))
+    expect(g.status).toBe('met')
+    expect(g.delta).toBe(0)
+  })
+  it('extends the last band to an explicit max past the ranges', () => {
+    const g = bulletGeometry(make({ value: 30, ranges: [20, 40], max: 80 }))
+    expect(g.bands).toEqual([
+      { from: 0, to: 0.25, level: 1 },
+      { from: 0.25, to: 1, level: 3 },
+    ])
+    expect(g.outside).toBe(false)
+  })
+  it('treats a NaN min as no min when deciding whether a figure is outside', () => {
+    const g = bulletGeometry(make({ value: -5, min: Number.NaN, max: 10 }))
+    expect(g.min).toBe(0)
+    expect(g.outside).toBe(false)
+  })
+})

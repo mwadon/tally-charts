@@ -4652,6 +4652,33 @@
             },
             {
               "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!ChartMessages#deltaForecast:member",
+              "docComment": "/**\n * A BulletChart row's difference measured from its forecast, as in \"−$160K forecast\". Placeholder: `{delta}`.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "deltaForecast: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "deltaForecast",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
               "canonicalReference": "tally-charts!ChartMessages#deltaUp:member",
               "docComment": "/**\n * Read before a Delta's value when it went up.\n */\n",
               "excerptTokens": [
@@ -4699,6 +4726,33 @@
               "isOptional": false,
               "releaseTag": "Public",
               "name": "early",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!ChartMessages#forecast:member",
+              "docComment": "/**\n * A BulletChart row's forecast, read aloud, as in \"forecast $1.84M\". Placeholder: `{value}`.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "forecast: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "forecast",
               "propertyTypeTokenRange": {
                 "startIndex": 1,
                 "endIndex": 2
@@ -6400,6 +6454,87 @@
               "isOptional": false,
               "releaseTag": "Public",
               "name": "position",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!ChartMessages#rangeFair:member",
+              "docComment": "/**\n * The middle band of a BulletChart row with three bands.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "rangeFair: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "rangeFair",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!ChartMessages#rangeGood:member",
+              "docComment": "/**\n * The best band of a BulletChart row.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "rangeGood: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "rangeGood",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!ChartMessages#rangePoor:member",
+              "docComment": "/**\n * The worst band of a BulletChart row.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "rangePoor: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "rangePoor",
               "propertyTypeTokenRange": {
                 "startIndex": 1,
                 "endIndex": 2

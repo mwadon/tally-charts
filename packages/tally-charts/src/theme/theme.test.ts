@@ -782,6 +782,103 @@ describe('theme.css', () => {
     expect(css).not.toContain('.ch-tone-text')
   })
 
+  describe('bullet', () => {
+    const SHARES = ['44%', '27%', '13%']
+    const bandFill = (level: 1 | 2 | 3) =>
+      `color-mix(in srgb, var(--ch-neutral) var(--_ch-bullet-band-${level}), var(--ch-surface))`
+    const bandColors = (theme: keyof typeof THEMES) =>
+      ([1, 2, 3] as const).map((level) => hex(resolve(bandFill(level), THEMES[theme])))
+    const surfaceOf = (theme: keyof typeof THEMES) => hex(THEMES[theme].get('--ch-surface'))
+
+    it('declares the three band shares in every theme block, light at the artboard values', () => {
+      const system = declarations(/:root:not\(\[data-ch-theme="light"\]\)/)
+      for (const block of [THEMES.light, THEMES.dark, system]) {
+        expect([1, 2, 3].map((level) => block.get(`--_ch-bullet-band-${level}`))).toEqual(
+          expect.arrayContaining([expect.stringMatching(/^\d+%$/)]),
+        )
+      }
+      expect([1, 2, 3].map((level) => THEMES.light.get(`--_ch-bullet-band-${level}`))).toEqual(
+        SHARES,
+      )
+    })
+
+    it('paints each band level from its share of the neutral over the surface', () => {
+      expect(css).toContain(`[data-ch-part="bullet-band"] {\n  fill: ${bandFill(3)};`)
+      for (const level of [1, 2] as const) {
+        expect(css).toContain(
+          `[data-ch-part="bullet-band"][data-ch-level="${level}"] {\n  fill: ${bandFill(level)};`,
+        )
+      }
+    })
+
+    it.each(Object.keys(THEMES) as (keyof typeof THEMES)[])(
+      'keeps the band grades apart, darkest first, in the $0 theme',
+      (theme) => {
+        const [worst, middle, best] = bandColors(theme) as [Rgb, Rgb, Rgb]
+        const surface = surfaceOf(theme)
+        expect(contrast(worst, surface)).toBeGreaterThan(contrast(middle, surface))
+        expect(contrast(worst, middle)).toBeGreaterThanOrEqual(1.1)
+        expect(contrast(middle, best)).toBeGreaterThanOrEqual(1.1)
+        expect(contrast(best, surface)).toBeGreaterThanOrEqual(1.1)
+      },
+    )
+
+    it.each(Object.keys(THEMES) as (keyof typeof THEMES)[])(
+      'keeps the bar at 3:1 on its surface outline and the tick at 3:1 on the bands, $0 theme',
+      (theme) => {
+        const surface = surfaceOf(theme)
+        for (const tone of ['accent', 'loss']) {
+          expect(contrast(hex(THEMES[theme].get(`--ch-${tone}`)), surface)).toBeGreaterThanOrEqual(
+            3,
+          )
+        }
+        const ink = hex(THEMES[theme].get('--ch-ink'))
+        // The tick's own outline is the surface, so it holds against the bar too.
+        expect(contrast(ink, surface)).toBeGreaterThanOrEqual(3)
+        for (const band of bandColors(theme)) expect(contrast(ink, band)).toBeGreaterThanOrEqual(3)
+      },
+    )
+
+    it('outlines the tick in the surface, under its ink fill', () => {
+      expect(themed).toMatch(
+        /\[data-ch-part="bullet-target"\] \{\s*fill: var\(--ch-ink\);\s*stroke: var\(--ch-surface\);\s*stroke-width: 2px;\s*paint-order: stroke;/,
+      )
+    })
+
+    it('outlines the hatched forecast like other hatched marks', () => {
+      const rule = css.match(/\[data-ch-part="bar"\]\[data-ch-fill="hatch"\],[^{]*\{/)?.[0]
+      expect(rule).toContain('[data-ch-part="bullet-forecast"]')
+    })
+
+    it('sets the headline in 600 and tones the difference of a missed row like its headline', () => {
+      expect(themed).toMatch(
+        /\[data-ch-part="bullet"\] \[data-ch-side="right"\] \[data-ch-part="row-label"\] \{\s*font-weight: 600;/,
+      )
+      expect(themed).toMatch(
+        /\[data-ch-part="bullet"\]\s+\[data-ch-part="row-label"\]\[data-ch-tone="loss"\]\s+\+\s+\[data-ch-part="row-sublabel"\] \{\s*fill: color-mix\(in srgb, var\(--ch-loss\) var\(--ch-tone-text-mix\), var\(--ch-ink\)\);/,
+      )
+    })
+
+    it('keeps the bands, forecast and tick out of pointer events', () => {
+      const rule =
+        css.match(
+          /\[data-ch-part="bar"\],\s*\[data-ch-part="bar-track"\],[^{]*\{\s*pointer-events: none;/,
+        )?.[0] ?? ''
+      for (const part of ['bullet-band', 'bullet-forecast', 'bullet-target']) {
+        expect(rule).toContain(`[data-ch-part="${part}"]`)
+      }
+    })
+
+    it('borders the bands and inks the tick in forced colors', () => {
+      expect(forced).toMatch(
+        /\[data-ch-part="bullet-band"\] \{\s*fill: Canvas;\s*stroke: GrayText;\s*stroke-width: 1px;/,
+      )
+      expect(forced).toMatch(
+        /\[data-ch-part="bullet-target"\] \{\s*fill: CanvasText;\s*stroke: Canvas;/,
+      )
+    })
+  })
+
   it('keeps the forced-colors block last, so nothing after it can undo it', () => {
     // After the media block's closing brace only whitespace remains: no top-level rule follows.
     let depth = 0

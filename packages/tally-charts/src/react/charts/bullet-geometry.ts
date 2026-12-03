@@ -36,7 +36,10 @@ export interface BulletGeometry {
   status: 'met' | 'missed' | 'none' // 'none' without a finite target or compared figure
   /** compared - target; NaN when status is 'none'. */
   delta: number
-  /** Level of the band the compared figure is in; undefined on a track or when it is NaN. */
+  /**
+   * Level of the band the compared figure is in; undefined on a track, with a single band, or
+   * when the figure is NaN.
+   */
   level: BulletLevel | undefined
 }
 
@@ -50,7 +53,8 @@ const clamp01 = (x: number): number => Math.min(1, Math.max(0, x))
 
 export function bulletGeometry(input: BulletInput): BulletGeometry {
   const { value, target, forecast, ranges, good } = input
-  const min = input.min !== undefined && Number.isFinite(input.min) ? input.min : 0
+  const explicitMin = input.min !== undefined && Number.isFinite(input.min)
+  const min = explicitMin ? (input.min as number) : 0
   const explicitMax = input.max !== undefined && Number.isFinite(input.max) ? input.max : undefined
 
   const rangesValid =
@@ -93,7 +97,7 @@ export function bulletGeometry(input: BulletInput): BulletGeometry {
   }
 
   const outside = figures.some(
-    (f) => (input.min !== undefined && f < min) || (explicitMax !== undefined && f > max),
+    (f) => (explicitMin && f < min) || (explicitMax !== undefined && f > max),
   )
 
   const compared = Number.isFinite(forecast) ? forecast : value
@@ -104,8 +108,9 @@ export function bulletGeometry(input: BulletInput): BulletGeometry {
       ? 'met'
       : 'missed'
 
+  // One band grades nothing, like a track: it has no band name.
   let level: BulletLevel | undefined
-  if (edges.length > 0 && Number.isFinite(compared)) {
+  if (edges.length > 1 && Number.isFinite(compared)) {
     // A figure on a band end is in the better band; beyond either end, the nearest band.
     let index = 0
     for (let i = 0; i < edges.length - 1; i++) {

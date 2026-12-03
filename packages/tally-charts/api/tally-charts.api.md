@@ -275,8 +275,10 @@ export interface ChartMessages {
     chartRole: string;
     deltaDown: string;
     deltaFlat: string;
+    deltaForecast: string;
     deltaUp: string;
     early: string;
+    forecast: string;
     headerActual: string;
     headerBaselineEnd: string;
     headerBaselineStart: string;
@@ -340,6 +342,9 @@ export interface ChartMessages {
     percentDone: string;
     planActual: string;
     position: string;
+    rangeFair: string;
+    rangeGood: string;
+    rangePoor: string;
     resetMark: string;
     runningTotalLabel: string;
     statusAtReset: string;

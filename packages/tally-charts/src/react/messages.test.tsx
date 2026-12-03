@@ -592,3 +592,15 @@ describe('Treemap messages', () => {
     })
   })
 })
+
+describe('BulletChart messages', () => {
+  it('have English defaults', () => {
+    expect(DEFAULT_MESSAGES).toMatchObject({
+      forecast: 'forecast {value}',
+      deltaForecast: '{delta} forecast',
+      rangePoor: 'Poor',
+      rangeFair: 'Fair',
+      rangeGood: 'Good',
+    })
+  })
+})
