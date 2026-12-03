@@ -784,6 +784,7 @@ describe('theme.css', () => {
 
   describe('bullet', () => {
     const SHARES = ['44%', '27%', '13%']
+    const DARK_SHARES = ['60%', '38%', '20%']
     const bandFill = (level: 1 | 2 | 3) =>
       `color-mix(in srgb, var(--ch-neutral) var(--_ch-bullet-band-${level}), var(--ch-surface))`
     const bandColors = (theme: keyof typeof THEMES) =>
@@ -803,6 +804,12 @@ describe('theme.css', () => {
       expect([1, 2, 3].map((level) => THEMES.light.get(`--_ch-bullet-band-${level}`))).toEqual(
         SHARES,
       )
+      // Dark takes larger steps (tuned on the dark screenshot), the same in both dark blocks.
+      for (const block of [THEMES.dark, system]) {
+        expect([1, 2, 3].map((level) => block.get(`--_ch-bullet-band-${level}`))).toEqual(
+          DARK_SHARES,
+        )
+      }
     })
 
     it('paints each band level from its share of the neutral over the surface', () => {
@@ -873,8 +880,10 @@ describe('theme.css', () => {
     })
 
     it('borders the bands and inks the tick in forced colors, in the rows and the key', () => {
+      // The band selector carries [data-ch-level] so it outranks the per-level shade rules
+      // ([data-ch-part="bullet-band"][data-ch-level="1"]); without it levels 1 and 2 kept a mix.
       expect(forced).toMatch(
-        /\[data-ch-part="bullet-band"\],\s*\[data-ch-part="bullet-key-item"\]\[data-ch-kind="band"\] rect \{\s*fill: Canvas;\s*stroke: GrayText;\s*stroke-width: 1px;/,
+        /\[data-ch-part="bullet-band"\]\[data-ch-level\],\s*\[data-ch-part="bullet-key-item"\]\[data-ch-kind="band"\] rect \{\s*fill: Canvas;\s*stroke: GrayText;\s*stroke-width: 1px;/,
       )
       expect(forced).toMatch(
         /\[data-ch-part="bullet-target"\],\s*\[data-ch-part="bullet-key-item"\]\[data-ch-kind="target"\] rect \{\s*fill: CanvasText;\s*stroke: Canvas;/,

@@ -4,8 +4,10 @@ import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFormatter, type FormatSpec } from '../../core/format'
+import { CHAR_WIDTH } from '../../core/text'
 import { ChartsProvider } from '../ChartsProvider'
 import { BulletChart, type BulletChartProps } from './BulletChart'
+import { TEXT_GAP } from './row-layout'
 
 type Measure = {
   name: string
@@ -34,8 +36,16 @@ const targets: Measure[] = [
   },
 ]
 
-/** The plot between the 160 px label column and the 96 px value column. */
-const W = 640 - 160 - 96
+/**
+ * The "targets" value column: the widest right-hand text, "−$160K forecast", at the estimated
+ * 13 px width plus the gap between text columns (wider than the 96 px minimum). The plot is what
+ * the 160 px label column and that column leave of 640.
+ */
+const LONGEST = `${createFormatter('currency-compact', { signed: true })(-160000)} forecast`
+const TARGETS_VALUE_COLUMN = Math.max(96, LONGEST.length * CHAR_WIDTH + TEXT_GAP)
+const W = 640 - 160 - TARGETS_VALUE_COLUMN
+/** The plot of data whose figures all fit the 96 px minimum value column. */
+const W_SHORT = 640 - 160 - 96
 
 function renderBullet(props: Partial<BulletChartProps<Measure>> = {}) {
   return render(
@@ -323,6 +333,57 @@ describe('<BulletChart> direction', () => {
   })
 })
 
+describe('<BulletChart> value column', () => {
+  /** The right-hand text runs: headlines (15 px) and difference lines (13 px). */
+  const rightTexts = (root: Element) =>
+    column(root, 'right').flatMap((g) =>
+      parts(g, '[data-ch-part="row-label"], [data-ch-part="row-sublabel"]').map((t) => ({
+        text: t.textContent ?? '',
+        x: num(t, 'x'),
+        sub: t.getAttribute('data-ch-part') === 'row-sublabel',
+      })),
+    )
+  const plotEnd = (root: Element) =>
+    Math.max(...bands(root).map((b) => num(b, 'x') + num(b, 'width')))
+
+  it('fits the widest figure without valueWidth, so the text starts after the bands', () => {
+    const { container } = renderBullet()
+    const end = plotEnd(container)
+    const right = 640 - 160 - end
+    expect(texts(container, 'right', 'row-sublabel')).toContain(LONGEST)
+    expect(right).toBeGreaterThanOrEqual(LONGEST.length * CHAR_WIDTH + TEXT_GAP)
+    expect(right).toBeGreaterThan(96)
+    // Every right-hand run, right-aligned at the chart's edge, starts at least the gap past the
+    // bands at its estimated width (15 px text one px wider per character than 13 px text).
+    const runs = rightTexts(container)
+    expect(runs.length).toBe(8)
+    for (const run of runs) {
+      const width = run.text.length * (run.sub ? CHAR_WIDTH : CHAR_WIDTH + 1)
+      expect(run.x - width).toBeGreaterThanOrEqual(end + TEXT_GAP - 0.01)
+    }
+  })
+
+  it('keeps 96 when every figure is short', () => {
+    const data: Measure[] = [
+      { name: 'Gross margin', value: 36, target: 32, ranges: [20, 32, 50], format: PCT },
+      { name: 'Crew utilization', value: 78, target: 75, ranges: [60, 80, 100], format: PCT },
+    ]
+    const { container } = renderBullet({ data })
+    expect(plotEnd(container)).toBeCloseTo(W_SHORT)
+  })
+
+  it('honours an explicit valueWidth exactly, even with the long text', () => {
+    const { container } = renderBullet({ valueWidth: 96 })
+    expect(texts(container, 'right', 'row-sublabel')).toContain(LONGEST)
+    expect(plotEnd(container)).toBeCloseTo(W_SHORT)
+  })
+
+  it('takes no value column without showValues', () => {
+    const { container } = renderBullet({ showValues: false })
+    expect(plotEnd(container)).toBeCloseTo(640 - 160)
+  })
+})
+
 describe('<BulletChart> rows without some figures', () => {
   it('draws no tick and no difference for a row without a target, and an accent bar', () => {
     const data: Measure[] = [{ name: 'Open', value: 40, ranges: [20, 50], format: PCT }]
@@ -480,11 +541,11 @@ describe('<BulletChart> scale edges (review focus 2)', () => {
     const spy = quiet()
     const data: Measure[] = [{ name: 'Over', value: 60, ranges: [20, 32, 50] }]
     const { container } = renderBullet({ data })
-    expect(num(bars(container)[0], 'width')).toBeCloseTo(W)
+    expect(num(bars(container)[0], 'width')).toBeCloseTo(W_SHORT)
     const [row] = bandRows(container)
-    expect(num(row?.[0], 'width')).toBeCloseTo((20 / 60) * W)
+    expect(num(row?.[0], 'width')).toBeCloseTo((20 / 60) * W_SHORT)
     const last = row?.at(-1)
-    expect(num(last, 'x') + num(last, 'width')).toBeCloseTo(W)
+    expect(num(last, 'x') + num(last, 'width')).toBeCloseTo(W_SHORT)
     expect(spy).not.toHaveBeenCalled()
   })
 
@@ -496,8 +557,8 @@ describe('<BulletChart> scale edges (review focus 2)', () => {
     ]
     const { container } = renderBullet({ data })
     expect(bars(container).map((b) => num(b, 'width'))).toEqual([
-      expect.closeTo(W),
-      expect.closeTo(W),
+      expect.closeTo(W_SHORT),
+      expect.closeTo(W_SHORT),
     ])
     expect(warned(spy, 'outside')).toHaveLength(1)
     expect(spy).toHaveBeenCalledTimes(1)
@@ -513,8 +574,8 @@ describe('<BulletChart> scale edges (review focus 2)', () => {
   it('places figures on a scale that starts above zero', () => {
     const data: Measure[] = [{ name: 'Mid', value: 30, target: 40, min: 10, max: 50 }]
     const { container } = renderBullet({ data })
-    expect(num(bars(container)[0], 'width')).toBeCloseTo(0.5 * W)
-    expect(num(ticks(container)[0], 'x') + 1.5).toBeCloseTo(0.75 * W)
+    expect(num(bars(container)[0], 'width')).toBeCloseTo(0.5 * W_SHORT)
+    expect(num(ticks(container)[0], 'x') + 1.5).toBeCloseTo(0.75 * W_SHORT)
   })
 
   it('draws only the texts of a row whose max is not above its min, with one warning', () => {
@@ -619,7 +680,7 @@ describe('<BulletChart> forecast (review focus 5)', () => {
     ]
     const { container } = renderBullet({ data })
     for (const hatch of forecasts(container)) {
-      expect(num(hatch, 'x') + num(hatch, 'width')).toBeCloseTo(W)
+      expect(num(hatch, 'x') + num(hatch, 'width')).toBeCloseTo(W_SHORT)
     }
     expect(forecasts(container)).toHaveLength(2)
   })
@@ -1109,6 +1170,8 @@ describe('<BulletChart> server rendering and hydration (review focus 6)', () => 
     layout: root.querySelector('[data-ch-part="bullet"]')?.getAttribute('data-ch-layout'),
     key: keyWords(root),
     bars: bars(root).length,
+    // The end of the bands: the plot width the value column leaves.
+    plotEnd: Math.max(...bands(root).map((b) => num(b, 'x') + num(b, 'width'))),
   })
 
   async function hydrateAt(width: number) {
@@ -1141,6 +1204,7 @@ describe('<BulletChart> server rendering and hydration (review focus 6)', () => 
       layout: 'columns',
       key: ['Poor', 'Fair', 'Good', 'Target', 'Forecast'],
       bars: 4,
+      plotEnd: expect.closeTo(W),
     })
     expect(client).toEqual(server)
     expect(onRecoverableError).not.toHaveBeenCalled()
@@ -1150,7 +1214,7 @@ describe('<BulletChart> server rendering and hydration (review focus 6)', () => 
   it('hydrates at a narrow measured width without an error, then stacks', async () => {
     const { server, client, errors, onRecoverableError } = await hydrateAt(300)
     expect(server.layout).toBe('columns')
-    expect(client).toEqual({ ...server, height: 472, layout: 'stacked' })
+    expect(client).toEqual({ ...server, height: 472, layout: 'stacked', plotEnd: 300 })
     expect(onRecoverableError).not.toHaveBeenCalled()
     expect(errors).not.toHaveBeenCalled()
   })

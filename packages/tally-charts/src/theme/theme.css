@@ -100,10 +100,11 @@
     --_ch-seq-neutral-3: 57%;
     --_ch-seq-neutral-4: 77%;
     --_ch-seq-neutral-5: 100%;
-    /* BulletChart bands (private): shares of the neutral over the surface, 1 = worst = darkest. */
-    --_ch-bullet-band-1: 44%;
-    --_ch-bullet-band-2: 27%;
-    --_ch-bullet-band-3: 13%;
+    /* BulletChart bands (private): shares of the neutral over the surface, 1 = worst = darkest.
+       Larger steps than light: near black the same steps read as one grey. */
+    --_ch-bullet-band-1: 60%;
+    --_ch-bullet-band-2: 38%;
+    --_ch-bullet-band-3: 20%;
   }
 }
 
@@ -152,10 +153,11 @@
   --_ch-seq-neutral-3: 57%;
   --_ch-seq-neutral-4: 77%;
   --_ch-seq-neutral-5: 100%;
-  /* BulletChart bands (private): shares of the neutral over the surface, 1 = worst = darkest. */
-  --_ch-bullet-band-1: 44%;
-  --_ch-bullet-band-2: 27%;
-  --_ch-bullet-band-3: 13%;
+  /* BulletChart bands (private): shares of the neutral over the surface, 1 = worst = darkest.
+     Larger steps than light: near black the same steps read as one grey. */
+  --_ch-bullet-band-1: 60%;
+  --_ch-bullet-band-2: 38%;
+  --_ch-bullet-band-3: 20%;
 }
 
 /* ---------- Theme-independent tokens ---------- */
@@ -2451,9 +2453,10 @@
     background: CanvasText;
   }
 
-  /* Bullet bands lose their greys: each keeps its extent through a border. The bar, the hatch and
-     the tick follow the mapped tokens; the tick's Canvas outline keeps it visible across the bar. */
-  [data-ch-part="bullet-band"],
+  /* Bullet bands lose their greys: each keeps its extent through a border (the band selector
+     carries [data-ch-level] to beat the per-level shade rules). The bar, the hatch and the tick
+     follow the mapped tokens; the tick's Canvas outline keeps it visible across the bar. */
+  [data-ch-part="bullet-band"][data-ch-level],
   [data-ch-part="bullet-key-item"][data-ch-kind="band"] rect {
     fill: Canvas;
     stroke: GrayText;

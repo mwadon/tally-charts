@@ -89,7 +89,10 @@ export type BulletChartProps<D> = ChartName &
     rowHeight?: number
     /** Width of the label column in px, in the columns layout. Default 160. */
     labelWidth?: number
-    /** Width of the value column in px, in the columns layout. Default 96. */
+    /**
+     * Width of the value column in px, in the columns layout. Default: fits the widest figure, at
+     * least 96.
+     */
     valueWidth?: number
     /** Show the result and the difference at the right. Default true. */
     showValues?: boolean
@@ -141,6 +144,8 @@ export interface BulletRow<D> {
   rangeName: string
 }
 
+/** The narrowest default value column, in px. */
+const MIN_VALUE_WIDTH = 96
 /** Stacked rows: extra drop of the marks, so the tick's overhang clears the text. */
 const STACK_CLEAR = 4
 const BAND = 20
@@ -436,7 +441,7 @@ export function BulletChart<D>({
   layout = 'auto',
   rowHeight = 60,
   labelWidth = 160,
-  valueWidth = 96,
+  valueWidth,
   showValues = true,
   legend = true,
   dataTable = true,
@@ -624,10 +629,24 @@ export function BulletChart<D>({
   // Stacked text: the label and the headline on the first line, the target and the difference
   // under them.
   const textSpace = stackedTextSpace(hasTargets || showValues)
+  // The value column: as given, else as wide as the widest headline or difference line plus the
+  // gap the stacked layout keeps between text columns, never under 96, so the text never reaches
+  // the bands.
+  const valueColumn = showValues
+    ? (valueWidth ??
+      Math.max(
+        MIN_VALUE_WIDTH,
+        valueSpace(
+          true,
+          rows.map((r) => r.headline),
+          rows.map((r) => r.deltaText),
+        ),
+      ))
+    : 0
   const fit = rowFit({
     layout,
     labelWidth,
-    valueWidth: showValues ? valueWidth : 0,
+    valueWidth: valueColumn,
     margin,
     rowHeight,
     textSpace,

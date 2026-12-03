@@ -100,7 +100,7 @@ type BulletChartProps<D> = ChartName &
     rowHeight?: number
     /** Width of the label column in px, in the columns layout. Default 160. */
     labelWidth?: number
-    /** Width of the value column in px, in the columns layout. Default 96. */
+    /** Width of the value column in px, in the columns layout. Default: fits the widest figure, at least 96. */
     valueWidth?: number
     /** Show the result and the difference at the right. Default true. */
     showValues?: boolean
@@ -242,13 +242,15 @@ No rows: the empty state of `<Chart>`, as `ComparisonBars`.
 - Forced colors: bands keep their extent through a border; the bar, the hatch and the tick use
   system colours so the tick stays visible across the bar.
 - Contrast: the bar meets 3:1 against its surface-coloured outline (its adjacent colour) in
-  both themes, in both tones; the tick meets 3:1 against the bar and the bands. The bar is not
+  both themes, in both tones; the tick is measured the same way, against its own outline (ink
+  on the accent bar is about 1.6:1 in the light theme, so it cannot meet 3:1 against the bar). The bar is not
   required to meet 3:1 against the band fill itself; if the e2e contrast gate samples the band
   instead of the outline, the gate's bullet check is written to compare the bar with the
   outline. The band shades in the dark theme are tuned so the three grades stay distinct. The lightest band must stay visible against the surface (a 1 px grid-coloured border
   if the fill alone is not enough, as the artboard's legend swatch).
 - Reflow: at 320 CSS px the chart is stacked and nothing scrolls sideways.
-- Reduced motion: the chart has no animation.
+- Motion: the bars use the library's standard entry animation, as in `ComparisonBars`; it is
+  off under reduced motion. (Corrected during implementation: the draft said "no animation".)
 
 `ChartMessages` gains what the texts above need and nothing else. Expected: `forecast`
 ("forecast {value}"), `deltaForecast` ("{delta} forecast"), `rangePoor`, `rangeFair`,
@@ -345,3 +347,21 @@ Author's calls (for the owner to check on approval):
 - Band shades as private properties tuned per theme, no new public token.
 - The message keys; version 1.9.0 with this chart alone.
 - 21 tiles in the chart index leave one tile in the last row at four columns.
+
+Decided during implementation (2026-12-03, by the author; reported to the owner):
+
+- A row with a single band is not graded: no band name, no key swatch, as a row without
+  `ranges`. Grading needs two or three bands.
+- The key lists "Forecast" only when some row draws a hatch (a forecast above its value); the
+  data table, the tooltip and the accessible text show every forecast.
+- The key is drawn inside the chart's SVG, as `GanttChart`'s, so its wrapped height is part of
+  the width-based layout and the server render matches the first client render.
+- `valueWidth` without a value fits the widest right-hand text (at least 96 px), because
+  "−$160K forecast" is wider than 96 px and overlapped the bands; an explicit value is used as
+  given.
+- Dark-theme band mixes are 60%, 38%, 20% (the light numbers read as one grey on the dark
+  surface).
+- The tick's contrast is measured against its surface outline, like the bar's.
+- The bars keep the library's entry animation (off under reduced motion).
+- `ComparisonBars` and `BulletChart` share their column and stacked layout in the internal
+  `row-layout.ts`.

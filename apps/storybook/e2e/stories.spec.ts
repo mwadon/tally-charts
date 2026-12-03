@@ -391,6 +391,83 @@ test('hovering a gantt row name or its bar shows that row; off the chart the hov
   }
 })
 
+test('the bullet chart walks its rows and announces value, target, forecast, difference and band', async ({
+  page,
+}) => {
+  await open(page, 'charts-bulletchart--light')
+  const chart = page.getByRole('figure', { name: 'Operating targets, Q3' })
+  await expect(chart.locator('[data-ch-part="bullet"][data-ch-layout="columns"]')).toHaveCount(1)
+  await page.keyboard.press('Tab')
+  await expect(chart.getByRole('application')).toBeFocused()
+  const live = chart.locator('[aria-live]')
+  const tooltip = page.locator('[data-ch-part="tooltip"]')
+  const activeBar = chart.locator('[data-ch-part="bar"][data-ch-active="true"]')
+  const first = '1 of 4, Gross margin, 36%, target 32%, +4 pts, Good'
+  const last = '4 of 4, Revenue, full year, $1.52M, target $2M, forecast $1.84M, −$160K, Good'
+  await expect(live).toHaveText(first)
+  await expect(tooltip).toContainText('Gross margin')
+  await expect(tooltip).toContainText('+4 pts')
+  await expect(activeBar).toHaveCount(1)
+  // The other rows are not dimmed.
+  await expect(chart.locator('[data-ch-part="bar"][data-ch-dimmed="true"]')).toHaveCount(0)
+  await page.keyboard.press('ArrowDown')
+  await expect(live).toHaveText('2 of 4, On-time completion, 84%, target 90%, −6 pts, Fair')
+  await expect(activeBar).toHaveAttribute('data-ch-tone', 'loss')
+  await page.keyboard.press('ArrowDown')
+  await expect(live).toHaveText('3 of 4, Crew utilization, 78%, target 75%, +3 pts, Fair')
+  await page.keyboard.press('ArrowDown')
+  await expect(live).toHaveText(last)
+  // The pill shows the difference as the chart does, with its "forecast" suffix.
+  await expect(tooltip).toContainText('forecast $1.84M')
+  await expect(tooltip).toContainText('−$160K forecast')
+  await page.keyboard.press('ArrowUp')
+  await expect(live).toHaveText('3 of 4, Crew utilization, 78%, target 75%, +3 pts, Fair')
+  await page.keyboard.press('Home')
+  await expect(live).toHaveText(first)
+  await page.keyboard.press('End')
+  await expect(live).toHaveText(last)
+  await page.keyboard.press('Escape')
+  await expect(tooltip).toHaveCount(0)
+})
+
+test('the bullet chart reads a forecast below the value and lower-is-better rows', async ({
+  page,
+}) => {
+  await open(page, 'charts-bulletchart--forecast')
+  const outlook = page.getByRole('figure', { name: 'Year-end outlook' })
+  await page.keyboard.press('Tab')
+  await expect(outlook.getByRole('application')).toBeFocused()
+  const live = outlook.locator('[aria-live]')
+  await expect(live).toHaveText('1 of 3, Signed contracts, 42, target 55, forecast 58, +3, Good')
+  await page.keyboard.press('ArrowDown')
+  // Forecast below the value: no hatch on this row, the forecast is still the compared figure.
+  await expect(live).toHaveText(
+    '2 of 3, Repeat customers, 31%, target 35%, forecast 28%, −7 pts, Fair',
+  )
+  await expect(outlook.locator('[data-ch-part="bullet-forecast"]')).toHaveCount(2)
+  await expect(
+    outlook.locator('[data-ch-part="bullet-key-item"][data-ch-kind="forecast"]'),
+  ).toHaveCount(1)
+
+  await open(page, 'charts-bulletchart--costs')
+  const costs = page.getByRole('figure', { name: 'Costs against their caps, September' })
+  await page.keyboard.press('Tab')
+  await expect(costs.getByRole('application')).toBeFocused()
+  const said = costs.locator('[aria-live]')
+  await expect(said).toHaveText('1 of 4, Labor hours, 412 h, target 440 h, −28 h, Fair')
+  await page.keyboard.press('ArrowDown')
+  await expect(said).toHaveText('2 of 4, Overtime hours, 64 h, target 48 h, +16 h, Poor')
+  await page.keyboard.press('ArrowDown')
+  await expect(said).toHaveText('3 of 4, Material cost, $182K, target $190K, −$8K, Fair')
+  await page.keyboard.press('ArrowDown')
+  await expect(said).toHaveText('4 of 4, Callback cost, $8,400, target $9,000, −$600, Fair')
+  // Lower is better: the darkest band (level 1, the worst) is the last of each row.
+  const levels = await costs
+    .locator('[data-ch-part="bullet-band"]')
+    .evaluateAll((els) => els.map((el) => el.getAttribute('data-ch-level')))
+  expect(levels).toEqual(['3', '2', '1', '3', '2', '1', '3', '2', '1', '3', '2', '1'])
+})
+
 test('the treemap names its listbox, groups and tiles', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 760 })
   await open(page, 'charts-treemap--light')

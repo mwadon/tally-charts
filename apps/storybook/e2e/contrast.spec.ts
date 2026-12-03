@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { open, STORIES, THEMELESS } from './stories'
+import { contrastOf, open, STORIES, THEMELESS } from './stories'
 
 // Rendered text contrast (spec §7, ported from the audit's rendered-contrast.mjs): axe reports
 // SVG text as "incomplete", so this measures it. The text color is the computed fill or color
@@ -266,6 +266,137 @@ for (const id of [...STORIES, 'reference-last-12-weeks--selectable']) {
         }
         expect(failing(active.filter((r) => !isAllowed(r)))).toEqual([])
       }
+    })
+  }
+}
+
+// BulletChart marks (spec §5, owner's decision): the bar is measured against its surface-coloured
+// outline, its adjacent colour, not against the band under the outline (the light loss bar is
+// about 2.2:1 on the darkest band by design). The hatched forecast's edge is measured against the
+// same outline. The tick is measured against every band of its row; where it crosses the bar or
+// the forecast, its own surface outline (a 2 px stroke painted under the fill) separates it from
+// the bar, so the tick holds 3:1 against that outline and the outline 3:1 against the bar. Every
+// story declares how many of each it measures, so the check cannot pass on nothing.
+const BULLET_MARKS: Record<
+  string,
+  { bars: number; forecasts: number; ticks: number; bands: number; crossings: number }
+> = {
+  'charts-bulletchart--light': { bars: 4, forecasts: 1, ticks: 4, bands: 12, crossings: 2 },
+  'charts-bulletchart--dark': { bars: 4, forecasts: 1, ticks: 4, bands: 12, crossings: 2 },
+  'charts-bulletchart--narrow': { bars: 4, forecasts: 1, ticks: 4, bands: 12, crossings: 2 },
+  'charts-bulletchart--costs': { bars: 4, forecasts: 0, ticks: 4, bands: 12, crossings: 1 },
+  'charts-bulletchart--forecast': { bars: 3, forecasts: 2, ticks: 3, bands: 9, crossings: 1 },
+  'charts-bulletchart--plain': { bars: 5, forecasts: 0, ticks: 5, bands: 5, crossings: 3 },
+}
+
+test('every bullet story is in the mark contrast check', () => {
+  expect(STORIES.filter((id) => id.startsWith('charts-bulletchart--')).sort()).toEqual(
+    Object.keys(BULLET_MARKS).sort(),
+  )
+})
+
+for (const [id, expected] of Object.entries(BULLET_MARKS)) {
+  for (const theme of THEMELESS.has(id) ? (['light', 'dark'] as const) : [undefined]) {
+    test(`${id}${theme ? ` (${theme})` : ''} bullet marks keep 3:1 against what they touch`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await open(page, id, theme)
+      const marks = await page.evaluate(() => {
+        const root = document.querySelector('#storybook-root') as Element
+        const read = (selector: string) =>
+          [...root.querySelectorAll(selector)].map((el) => {
+            const style = getComputedStyle(el)
+            const box = el.getBoundingClientRect()
+            return {
+              fill: style.fill,
+              stroke: style.stroke,
+              strokeWidth: Number.parseFloat(style.strokeWidth),
+              paintOrder: style.paintOrder,
+              opacity: Number.parseFloat(style.opacity),
+              left: box.left,
+              right: box.right,
+              top: box.top,
+              bottom: box.bottom,
+              mid: box.top + box.height / 2,
+            }
+          })
+        return {
+          bars: read('[data-ch-part="bullet-bar"] [data-ch-part="bar"]'),
+          outlines: read('[data-ch-part="bullet-outline"]'),
+          forecasts: read('[data-ch-part="bullet-forecast"]'),
+          ticks: read('[data-ch-part="bullet-target"]'),
+          bands: read('[data-ch-part="bullet-band"]'),
+        }
+      })
+      // The row of a mark: the outline (or the bands) its vertical centre falls in.
+      type Mark = (typeof marks.bars)[number]
+      const sameRow = (a: Mark, b: Mark) => Math.abs(a.mid - b.mid) < 1
+      const outlineOf = (m: Mark) => {
+        const found = marks.outlines.filter((o) => sameRow(o, m))
+        expect(found, 'one outline per drawn row').toHaveLength(1)
+        return found[0] as Mark
+      }
+      const failures: string[] = []
+      const need = (what: string, a: string, b: string) => {
+        const ratio = contrastOf(a, b)
+        if (!(ratio >= 3)) failures.push(`${what}: ${a} on ${b} is ${ratio.toFixed(2)}:1`)
+      }
+
+      // The bar: wrapped by its outline (1 px above, below and past its end) and 3:1 against it.
+      expect(marks.bars).toHaveLength(expected.bars)
+      for (const bar of marks.bars) {
+        expect(bar.right - bar.left, 'the bar is drawn').toBeGreaterThan(0)
+        expect(bar.opacity).toBe(1)
+        const outline = outlineOf(bar)
+        expect(bar.top - outline.top).toBeCloseTo(1, 1)
+        expect(outline.bottom - bar.bottom).toBeCloseTo(1, 1)
+        expect(outline.right - bar.right).toBeGreaterThanOrEqual(0.99)
+        need('bar on its outline', bar.fill, outline.fill)
+      }
+
+      // The forecast: its edge (the inked outline of a hatched mark) against the surface outline.
+      expect(marks.forecasts).toHaveLength(expected.forecasts)
+      for (const forecast of marks.forecasts) {
+        expect(forecast.fill).toMatch(/^url\(/)
+        expect(forecast.strokeWidth).toBeGreaterThanOrEqual(1)
+        const outline = outlineOf(forecast)
+        expect(outline.right - forecast.right).toBeCloseTo(1, 1)
+        need('forecast edge on its outline', forecast.stroke, outline.fill)
+      }
+
+      // The tick: against every band of its row; across a bar, through its own surface outline.
+      expect(marks.ticks).toHaveLength(expected.ticks)
+      let bandPairs = 0
+      let crossings = 0
+      for (const tick of marks.ticks) {
+        const bands = marks.bands.filter((b) => sameRow(b, tick))
+        expect(bands.length).toBeGreaterThan(0)
+        // 4 px beyond the bands on both sides.
+        for (const band of bands) {
+          expect(band.top - tick.top).toBeCloseTo(4, 1)
+          expect(tick.bottom - band.bottom).toBeCloseTo(4, 1)
+          need('tick on a band', tick.fill, band.fill)
+          bandPairs++
+        }
+        expect(tick.paintOrder).toMatch(/^stroke/)
+        expect(tick.strokeWidth).toBeGreaterThanOrEqual(2)
+        need('tick on its outline', tick.fill, tick.stroke)
+        const crossed = [...marks.bars, ...marks.forecasts].filter(
+          (m) => sameRow(m, tick) && m.left < tick.right && m.right > tick.left,
+        )
+        for (const mark of crossed) {
+          crossings++
+          need(
+            'tick outline on the bar it crosses',
+            tick.stroke,
+            mark.fill.startsWith('url(') ? mark.stroke : mark.fill,
+          )
+        }
+      }
+      expect(bandPairs).toBe(expected.bands)
+      expect(crossings).toBe(expected.crossings)
+      expect(failures).toEqual([])
     })
   }
 }
