@@ -42,12 +42,18 @@ test('the editor registry covers exactly the block types of the server registry,
   for (const component of editorRegistry.values()) expect(component).toBeDefined()
 })
 
+// The chart of an example is a lazy import; on a busy CI runner it can take longer than the
+// default 1000 ms of `findBy`.
+const LAZY_CHART = { timeout: 5000 }
+
 test('CMSPageEditor renders the blocks of line-chart.json from the fallback tree', async () => {
   const { container } = renderEditor()
 
   expect(await screen.findByRole('heading', { level: 2, name: /^Props/ })).toBeTruthy()
   expect(container.querySelector('h2#props')).not.toBeNull()
-  expect(await screen.findByRole('application', { name: /Monthly revenue/ })).toBeTruthy()
+  expect(
+    await screen.findByRole('application', { name: /Monthly revenue/ }, LAZY_CHART),
+  ).toBeTruthy()
   expect(container.querySelector('.block-error')).toBeNull()
   expect(errors).not.toHaveBeenCalled()
 })
@@ -81,7 +87,9 @@ test('in editor mode the tree from the CMS is rendered as blocks with data-block
     )
   })
 
-  expect(await screen.findByRole('application', { name: /Monthly revenue/ })).toBeTruthy()
+  expect(
+    await screen.findByRole('application', { name: /Monthly revenue/ }, LAZY_CHART),
+  ).toBeTruthy()
   const ids = [...container.querySelectorAll('[data-block-id]')].map((el) =>
     el.getAttribute('data-block-id'),
   )
@@ -153,7 +161,9 @@ test('the home page blocks render in the editor: the chart is live and a link is
   )
   expect(screen.getByRole('link', { name: 'Begin' }).className).toBe('button button-primary')
 
-  expect(await screen.findByRole('application', { name: /Margin by week/ })).toBeTruthy()
+  expect(
+    await screen.findByRole('application', { name: /Margin by week/ }, LAZY_CHART),
+  ).toBeTruthy()
   expect(screen.getByRole('heading', { level: 1, name: 'Charts' })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Soon' }).getAttribute('href')).toBe(
     '/docs/getting-started',
