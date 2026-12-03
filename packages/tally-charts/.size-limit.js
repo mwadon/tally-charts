@@ -83,6 +83,14 @@ export default [
     gzip: true,
   },
   {
+    name: 'BulletChart',
+    path: 'dist/index.js',
+    import: '{ BulletChart }',
+    ignore: ['react', 'react-dom'],
+    limit: '15 KB',
+    gzip: true,
+  },
+  {
     name: 'RankedBars',
     path: 'dist/index.js',
     import: '{ RankedBars }',

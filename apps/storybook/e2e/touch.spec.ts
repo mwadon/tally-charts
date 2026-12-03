@@ -94,3 +94,22 @@ test('a touch tap on a treemap tile activates that tile', async ({ page }) => {
   await expect(tip).toHaveCount(0)
   await expect(active).toHaveCount(0)
 })
+
+test('a touch tap on a bullet row activates that row', async ({ page }) => {
+  await open(page, 'charts-bulletchart--light')
+  // The third row, Crew utilization: tap its hit rect over the bands.
+  const box = await page.locator('[data-ch-part="bar-hit"]').nth(2).boundingBox()
+  if (!box) throw new Error('no bullet row to tap')
+  await page.touchscreen.tap(box.x + box.width * 0.6, box.y + box.height / 2)
+  await expect(page.locator(tooltip)).toContainText('Crew utilization')
+  await expect(page.locator(tooltip)).toContainText('+3 pts')
+  const active = page.locator('[data-ch-part="bar"][data-ch-active="true"]')
+  await expect(active).toHaveCount(1)
+  await expect(page.locator('[data-ch-part="bar"]').nth(2)).toHaveAttribute(
+    'data-ch-active',
+    'true',
+  )
+  // Other rows are not dimmed, and the tap is not announced.
+  await expect(page.locator('[data-ch-part="bar"][data-ch-dimmed="true"]')).toHaveCount(0)
+  await expect(page.locator('[data-ch-root] [aria-live]')).toHaveText('')
+})

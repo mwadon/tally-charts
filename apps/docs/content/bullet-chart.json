@@ -1,0 +1,359 @@
+{
+  "versionId": "fixture-bullet-chart-v1",
+  "version": 1,
+  "locale": "en",
+  "publishedAt": "2026-12-03T00:00:00.000Z",
+  "codeInjection": {},
+  "layout": {
+    "key": "default",
+    "header": null,
+    "footer": null
+  },
+  "pageId": "fixture-bullet-chart",
+  "title": "BulletChart",
+  "slug": "bullet-chart",
+  "seo": {
+    "metaTitle": "BulletChart · tally-charts",
+    "metaDescription": "Each measure against its target: a bar over grey bands on the row's own scale, a target tick, a forecast, the signed difference, keyboard navigation and a hidden data table."
+  },
+  "componentTree": [
+    {
+      "id": "n1",
+      "type": "prose",
+      "props": {
+        "markdown": "Each measure against its target. `BulletChart` draws one row per measure, each on its own scale: a thin bar for the result over grey bands that grade it, a vertical tick for the target, and the result and its difference from the target written beside them. Rows of different units, such as a percentage and a currency amount, share one chart. It handles the layout, the tooltip, the keyboard and the screen reader."
+      }
+    },
+    {
+      "id": "n2",
+      "type": "heading",
+      "props": {
+        "text": "When to use it",
+        "level": "2",
+        "anchor": "when-to-use"
+      }
+    },
+    {
+      "id": "n3",
+      "type": "prose",
+      "props": {
+        "markdown": "Use it for a few operating measures that each have a target and a sense of poor, fair and good: margin, on-time rate, utilization, revenue for the year, costs against their caps. The reader sees at a glance which rows meet their target, by how much, and where the result sits between poor and good. When every row is the same kind of amount and you compare a plan with an actual on one shared scale, use [`ComparisonBars`](/docs/comparison-bars); for one measure on its own, use the meters in [small pieces](/docs/small-pieces)."
+      }
+    },
+    {
+      "id": "n4",
+      "type": "prose",
+      "props": {
+        "markdown": "It has no vertical orientation, no more than one result, one target or one forecast per row, no more than three bands, no colours for the bands (they are greys of the neutral tone), no axis or tick labels along a row (the figures are written beside it), no shared scale, no tone per row, no marker for a previous period, and no sorting. A bar starts at the left end of its row's scale, so with a negative `min` it is not anchored at zero."
+      }
+    },
+    {
+      "id": "n5",
+      "type": "heading",
+      "props": {
+        "text": "Import",
+        "level": "2",
+        "anchor": "install"
+      }
+    },
+    {
+      "id": "n6",
+      "type": "code-block",
+      "props": {
+        "code": "npm i tally-charts",
+        "lang": "bash"
+      }
+    },
+    {
+      "id": "n7",
+      "type": "code-block",
+      "props": {
+        "code": "import { BulletChart } from 'tally-charts'\nimport 'tally-charts/theme.css'",
+        "lang": "tsx",
+        "filename": "app/operating-targets.tsx"
+      }
+    },
+    {
+      "id": "n8",
+      "type": "heading",
+      "props": {
+        "text": "Examples",
+        "level": "2",
+        "anchor": "examples"
+      }
+    },
+    {
+      "id": "n9",
+      "type": "prose",
+      "props": {
+        "markdown": "`data` has one row per measure. `label` names the row, `value` reads the result, `target` the target, `ranges` the ends of the bands, `forecast` the expected final result and `rowFormat` the row's format. Props stay serializable here (field names, and formats as data), so the chart renders in a server component. Gross margin and crew utilization meet their targets, on-time completion misses by 6 points, and revenue is forecast $160K short."
+      }
+    },
+    {
+      "id": "n10",
+      "type": "chart-example",
+      "props": {
+        "exampleId": "bullet-chart/operating-targets",
+        "defaultView": "preview"
+      }
+    },
+    {
+      "id": "n11",
+      "type": "heading",
+      "props": {
+        "text": "Rows and scales",
+        "level": "2",
+        "anchor": "rows"
+      }
+    },
+    {
+      "id": "n12",
+      "type": "prose",
+      "props": {
+        "markdown": "Every row has its own scale. It starts at `min` (default 0) and ends at `max`; without `max` it ends at the last number of `ranges`, or, for a row without valid ranges (drawn as a track), at `min` plus 1.1 times the distance from `min` to the largest of the value, the target and the forecast, so the bar and the tick do not touch the end (a row with none of them, or with none above `min`, is one unit wide). Without `max`, the scale grows to a value, target or forecast that lies beyond that end, and the last band stretches to it. With an explicit `min` or `max`, a figure outside them is drawn at the edge, with a warning in development. `min` and `max` are accessors, so they can differ per row."
+      }
+    },
+    {
+      "id": "n13",
+      "type": "prose",
+      "props": {
+        "markdown": "The bar runs from the start of the scale to the value, 8 px high, and the target is a tick 3 px wide and 28 px high across the bands. Both have a 1 px outline in the surface colour, so they stand out from the bands. A row without a `target` has no tick and no difference."
+      }
+    },
+    {
+      "id": "n14",
+      "type": "heading",
+      "props": {
+        "text": "Bands",
+        "level": "2",
+        "anchor": "bands"
+      }
+    },
+    {
+      "id": "n15",
+      "type": "prose",
+      "props": {
+        "markdown": "`ranges` is one to three ascending numbers per row, the ends of the bands from the start of the scale, worst first for `good=\"up\"`; the last number is also the end of the scale unless `max` says otherwise. Three numbers make three bands, two make two, and the worse a band, the darker its grey. A row without `ranges`, or with ranges that are not one to three ascending finite numbers above the row's `min` (with a warning in development), has a plain track: one light band across the scale. A single number draws the same track, ending the scale there."
+      }
+    },
+    {
+      "id": "n16",
+      "type": "prose",
+      "props": {
+        "markdown": "A row with two or three bands is graded: the compared figure (the forecast when the row has one, else the value) is named after the band it lies in, “Poor”, “Fair” or “Good” for three bands and “Poor” or “Good” for two. A figure that sits exactly on a band end is in the better band, and a figure beyond either end of the bands is in the nearest one. A row with one band or none is not graded: it has no band name and adds no shade to the key."
+      }
+    },
+    {
+      "id": "n17",
+      "type": "prose",
+      "props": {
+        "markdown": "`rangeLabels` renames the bands, worst first, as `rangeLabels={['Behind', 'On track', 'Ahead']}`. When every graded row has two bands, two names are enough: the first names the worse band and the second the better one. With rows of two and of three bands in one chart, a list shorter than three leaves the missing levels to the default names: `['Low', 'High']` names the three bands “Low”, “High” and “Good”, and the best band of a two-band row “Good”, with a warning in development. Pass three names when any row has three bands."
+      }
+    },
+    {
+      "id": "n18",
+      "type": "heading",
+      "props": {
+        "text": "Good news",
+        "level": "2",
+        "anchor": "good"
+      }
+    },
+    {
+      "id": "n19",
+      "type": "prose",
+      "props": {
+        "markdown": "`good` says which side of the target is good news: `'up'` (the default), where a result at or above the target meets it, or `'down'`, where a result at or below it does. A result equal to its target always meets it. `rowGood` reads the direction per row and wins over `good`, so a chart can mix revenue with costs. With `'down'` the band shades are reversed: the darkest, worst band is the last one, and `ranges` still lists the band ends in ascending order. A missed target draws the difference and the headline figure in the loss tone, and the bar too, unless the row has a forecast. Here lower is better: overtime ran over its cap, the other three rows stayed under theirs."
+      }
+    },
+    {
+      "id": "n20",
+      "type": "chart-example",
+      "props": {
+        "exampleId": "bullet-chart/costs",
+        "defaultView": "preview",
+        "height": 304
+      }
+    },
+    {
+      "id": "n21",
+      "type": "heading",
+      "props": {
+        "text": "Formats and the difference",
+        "level": "2",
+        "anchor": "formats"
+      }
+    },
+    {
+      "id": "n22",
+      "type": "prose",
+      "props": {
+        "markdown": "`format` (default `'number'`) formats every row, and `rowFormat` reads a format per row that wins over it, as a preset name or a format object, so formats stay data. The result, the target and the forecast are written in the row's format, and so is the difference, signed (“−28 h”, “−$8K”). A row whose format is `'percent'` or `{ preset: 'percent', digits }` writes its difference in percentage points with the same digits: “+4 pts”, “−6 pts”. See [formatting](/docs/formatting)."
+      }
+    },
+    {
+      "id": "n23",
+      "type": "heading",
+      "props": {
+        "text": "Forecast",
+        "level": "2",
+        "anchor": "forecast"
+      }
+    },
+    {
+      "id": "n24",
+      "type": "prose",
+      "props": {
+        "markdown": "`forecast` reads the expected final result of a row. When the forecast is above the value, the bar goes on as a hatched extension up to it. The forecast is then the headline figure and the one compared with the target and graded by the bands, and the difference reads “−$160K forecast”. A forecast at or below the value draws no hatch, but it is still the headline, the compared figure and the graded one: repeat customers are forecast to slip from 31% to 28%, so the row reads “28%” and “−7 pts forecast”. A row with a forecast keeps its bar and hatch in the accent tone even when it misses its target; its texts take the loss tone."
+      }
+    },
+    {
+      "id": "n25",
+      "type": "chart-example",
+      "props": {
+        "exampleId": "bullet-chart/forecast",
+        "defaultView": "preview"
+      }
+    },
+    {
+      "id": "n26",
+      "type": "heading",
+      "props": {
+        "text": "Key",
+        "level": "2",
+        "anchor": "key"
+      }
+    },
+    {
+      "id": "n27",
+      "type": "prose",
+      "props": {
+        "markdown": "The key under the rows (`legend`, default true) lists the band shades that graded rows use, worst first with their names, then “Target” when a row has a target, and “Forecast” only when a row draws a hatch. It is drawn only when there is a shade or a hatch to explain, inside the chart, from its left edge, and wraps to more lines in a narrow chart. These rows have a label, a value and a target only: every row is a plain track, so there is no key."
+      }
+    },
+    {
+      "id": "n28",
+      "type": "chart-example",
+      "props": {
+        "exampleId": "bullet-chart/plain",
+        "defaultView": "preview",
+        "height": 332
+      }
+    },
+    {
+      "id": "n29",
+      "type": "heading",
+      "props": {
+        "text": "Layout",
+        "level": "2",
+        "anchor": "layout"
+      }
+    },
+    {
+      "id": "n30",
+      "type": "prose",
+      "props": {
+        "markdown": "With `layout=\"auto\"` (the default) the label sits in a column left of the bands (`labelWidth`, default 160 px) and the headline figure and the difference in a column at the right. Without `valueWidth` that column is as wide as the widest figure (by the library's estimate of text width), at least 96 px; a `valueWidth` you pass is used as is. Each row is `rowHeight` high (default 60). When the bands would get less than 120 px between the columns, the rows stack: the label and the headline on one line, the target and the difference under them, above bands that span the full width, so a stacked row is 44 px taller (26 px when the chart has neither targets nor figures). `layout=\"columns\"` and `\"stacked\"` force either. `showValues={false}` hides the figures and their column. A label too long for its room is cut with an ellipsis, with the full text in a `<title>` on the row, the tooltip and the data table."
+      }
+    },
+    {
+      "id": "n31",
+      "type": "prose",
+      "props": {
+        "markdown": "The chart's height follows its rows and its key. `height` fixes it: the key keeps its lines and the rows share the rest. The server render and the first client render use `initialWidth` (default 640), so on a server-rendered page a narrow screen first renders columns and switches to stacked after hydration. To avoid the jump, pass `initialWidth` or an explicit `layout`. The bars keep the library's entry animation, which is off when the reader prefers reduced motion."
+      }
+    },
+    {
+      "id": "n32",
+      "type": "heading",
+      "props": {
+        "text": "Rows that are not drawn",
+        "level": "2",
+        "anchor": "skipped"
+      }
+    },
+    {
+      "id": "n33",
+      "type": "prose",
+      "props": {
+        "markdown": "A row whose value is missing or not a number keeps its label, its target and its bands, but draws no bar and no figures at the right, is not a point and is no stop for the keyboard, with a warning in development. In the data table it keeps its row, with empty value, difference and band cells. A row whose `max` is not greater than its `min` draws only its texts and is not a point, with a warning in development. An empty `data` shows the “No data” message."
+      }
+    },
+    {
+      "id": "n34",
+      "type": "heading",
+      "props": {
+        "text": "Props",
+        "level": "2",
+        "anchor": "props"
+      }
+    },
+    {
+      "id": "n35",
+      "type": "props-table",
+      "props": {
+        "symbol": "BulletChart"
+      }
+    },
+    {
+      "id": "n36",
+      "type": "heading",
+      "props": {
+        "text": "Points and the tooltip",
+        "level": "2",
+        "anchor": "points"
+      }
+    },
+    {
+      "id": "n37",
+      "type": "prose",
+      "props": {
+        "markdown": "Each row with a bar is one point, in data order. Its id is the `id` accessor or the data index. In `onSelect`, `onActiveChange` and a `tooltip` function, `point.datum` is your row. The pointer activates the row under it, anywhere along the row. The other rows do not dim while a row is active."
+      }
+    },
+    {
+      "id": "n38",
+      "type": "prose",
+      "props": {
+        "markdown": "The default tooltip shows the label, the value, the target (“target $2M”), the forecast (“forecast $1.84M”) and the difference as the chart writes it (“−$160K forecast”), in the loss tone when the row misses its target; a part the row does not have is left out."
+      }
+    },
+    {
+      "id": "n39",
+      "type": "heading",
+      "props": {
+        "text": "Keyboard and screen readers",
+        "level": "2",
+        "anchor": "keyboard"
+      }
+    },
+    {
+      "id": "n40",
+      "type": "prose",
+      "props": {
+        "markdown": "The chart is a single tab stop. Tabbing in shows the first row with its tooltip and announces it. Arrow keys move between rows, `Home` and `End` jump to the first and last, `Enter` or `Space` selects the active row when the chart has `onSelect`, and `Esc` clears the active row."
+      }
+    },
+    {
+      "id": "n41",
+      "type": "prose",
+      "props": {
+        "markdown": "Screen readers get the chart title and description, then an announcement for each row the keyboard moves to, such as “1 of 4, Gross margin, 36%, target 32%, +4 pts, Good” or “4 of 4, Revenue, full year, $1.52M, target $2M, forecast $1.84M, −$160K, Good”: the position, the label, the value, the target, the forecast, the signed difference and the band name. Met and missed are never shown by colour alone: the result and the target are both written as text, and the difference carries a sign, read with `good` (above the target is good news with `'up'` and bad news with `'down'`). The band name carries the grade (“Poor”, “Fair”, “Good”), not whether the target is met. A visually hidden data table follows the chart, one row per data row: the label, the value, the target, the forecast, the difference and the band, with the target, forecast and band columns only when some row has them, and the difference column only when some row has a target."
+      }
+    },
+    {
+      "id": "n42",
+      "type": "prose",
+      "props": {
+        "markdown": "`dataTable` takes `false` to remove the table, or `{ caption, columns }` to set the caption and rename the headers. A header taken from a string field keeps the field name in sentence case. The words have English fallbacks and can be translated with the `target`, `forecast`, `deltaForecast`, `rangePoor`, `rangeFair`, `rangeGood`, `legendTarget`, `legendForecast`, `headerItem`, `headerValue`, `headerTarget`, `headerForecast`, `headerDifference`, `headerRange` and `noData` keys of [`ChartsProvider` messages](/docs/hooks-and-providers)."
+      }
+    },
+    {
+      "id": "n43",
+      "type": "prose",
+      "props": {
+        "markdown": "The full model is in the [accessibility guide](https://github.com/mwadon/tally-charts/blob/main/docs/a11y.md)."
+      }
+    }
+  ]
+}

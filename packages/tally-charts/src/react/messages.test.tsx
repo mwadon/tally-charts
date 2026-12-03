@@ -5,6 +5,7 @@ import { Chart } from './Chart'
 import { ChartsProvider } from './ChartsProvider'
 import { BarChart } from './charts/BarChart'
 import { BridgeChart } from './charts/BridgeChart'
+import { BulletChart } from './charts/BulletChart'
 import { ComparisonBars } from './charts/ComparisonBars'
 import { DonutChart } from './charts/DonutChart'
 import { DotHistogram } from './charts/DotHistogram'
@@ -397,6 +398,17 @@ describe('table headers', () => {
     take(
       <Treemap<Row> data={data} name={by.a} value={by.v} shade={by.w} breaks={[2.5]} title="M" />,
     )
+    take(
+      <BulletChart<Row>
+        data={data}
+        label={by.a}
+        value={by.v}
+        target={by.w}
+        forecast={by.w}
+        ranges={() => [1, 2, 4]}
+        {...common}
+      />,
+    )
     const missing = headerKeys.filter((k) => !seen.has(`«${k}»`))
     expect(missing).toEqual([])
   })
@@ -589,6 +601,22 @@ describe('Treemap messages', () => {
     expect(DEFAULT_MESSAGES).toMatchObject({
       treemapName: 'Treemap',
       headerShade: 'Shade',
+    })
+  })
+})
+
+describe('BulletChart messages', () => {
+  it('have English defaults', () => {
+    expect(DEFAULT_MESSAGES).toMatchObject({
+      forecast: 'forecast {value}',
+      deltaForecast: '{delta} forecast',
+      rangePoor: 'Poor',
+      rangeFair: 'Fair',
+      rangeGood: 'Good',
+      legendTarget: 'Target',
+      legendForecast: 'Forecast',
+      headerTarget: 'Target',
+      headerForecast: 'Forecast',
     })
   })
 })

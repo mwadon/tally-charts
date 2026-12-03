@@ -48,6 +48,10 @@
   --_ch-seq-neutral-3: 74%;
   --_ch-seq-neutral-4: 100%;
   --_ch-seq-neutral-5: 82%;
+  /* BulletChart bands (private): shares of the neutral over the surface, 1 = worst = darkest. */
+  --_ch-bullet-band-1: 44%;
+  --_ch-bullet-band-2: 27%;
+  --_ch-bullet-band-3: 13%;
 }
 
 /* ---------- Color tokens: dark (system preference) ---------- */
@@ -96,6 +100,11 @@
     --_ch-seq-neutral-3: 57%;
     --_ch-seq-neutral-4: 77%;
     --_ch-seq-neutral-5: 100%;
+    /* BulletChart bands (private): shares of the neutral over the surface, 1 = worst = darkest.
+       Larger steps than light: near black the same steps read as one grey. */
+    --_ch-bullet-band-1: 60%;
+    --_ch-bullet-band-2: 38%;
+    --_ch-bullet-band-3: 20%;
   }
 }
 
@@ -144,6 +153,11 @@
   --_ch-seq-neutral-3: 57%;
   --_ch-seq-neutral-4: 77%;
   --_ch-seq-neutral-5: 100%;
+  /* BulletChart bands (private): shares of the neutral over the surface, 1 = worst = darkest.
+     Larger steps than light: near black the same steps read as one grey. */
+  --_ch-bullet-band-1: 60%;
+  --_ch-bullet-band-2: 38%;
+  --_ch-bullet-band-3: 20%;
 }
 
 /* ---------- Theme-independent tokens ---------- */
@@ -316,7 +330,11 @@
 [data-ch-part="line-dot"],
 [data-ch-part="band"],
 [data-ch-part="grid-line"],
-[data-ch-part="region"] {
+[data-ch-part="region"],
+[data-ch-part="bullet-band"],
+[data-ch-part="bullet-outline"],
+[data-ch-part="bullet-forecast"],
+[data-ch-part="bullet-target"] {
   pointer-events: none;
 }
 
@@ -395,6 +413,19 @@
 
 [data-ch-animate="true"] [data-ch-part="bar"][data-ch-direction="right"],
 [data-ch-animate="true"] [data-ch-part="bar"][data-ch-direction="left"] {
+  animation: ch-grow-x var(--ch-duration) var(--ch-ease) both;
+}
+
+/* The bullet's outline and hatch grow with its bar, which starts at the plot's x = 0: the
+   view-box origin is that x, so the hatch scales from the bar's start, not its own. */
+[data-ch-part="bullet-outline"],
+[data-ch-part="bullet-forecast"] {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+[data-ch-animate="true"] [data-ch-part="bullet-outline"],
+[data-ch-animate="true"] [data-ch-part="bullet-forecast"] {
   animation: ch-grow-x var(--ch-duration) var(--ch-ease) both;
 }
 
@@ -835,6 +866,70 @@
   fill: var(--ch-ink);
 }
 
+/* ---------- Bullet ---------- */
+/* Grey bands mixed from the neutral into the surface, darkest for the worst band. The bar and the
+   hatched forecast paint their tone inline over a surface-coloured rect 1 px larger, their
+   outline; the target tick is ink with a 1 px surface outline where it crosses the bar and bands. */
+[data-ch-part="bullet-band"] {
+  fill: color-mix(in srgb, var(--ch-neutral) var(--_ch-bullet-band-3), var(--ch-surface));
+}
+
+[data-ch-part="bullet-band"][data-ch-level="1"] {
+  fill: color-mix(in srgb, var(--ch-neutral) var(--_ch-bullet-band-1), var(--ch-surface));
+}
+
+[data-ch-part="bullet-band"][data-ch-level="2"] {
+  fill: color-mix(in srgb, var(--ch-neutral) var(--_ch-bullet-band-2), var(--ch-surface));
+}
+
+[data-ch-part="bullet-outline"] {
+  fill: var(--ch-surface);
+}
+
+[data-ch-part="bullet-target"] {
+  fill: var(--ch-ink);
+  stroke: var(--ch-surface);
+  stroke-width: 2px;
+  paint-order: stroke;
+}
+
+/* The key: band swatches in the band shades with a 1 px grid border, so the lightest stays
+   visible on the surface; the target an ink tick; the forecast hatched (outlined below). */
+[data-ch-part="bullet-key-item"] text {
+  fill: var(--ch-ink-muted);
+  font-size: 13px;
+}
+
+[data-ch-part="bullet-key-item"][data-ch-kind="band"] rect {
+  fill: color-mix(in srgb, var(--ch-neutral) var(--_ch-bullet-band-3), var(--ch-surface));
+  stroke: var(--ch-grid);
+  stroke-width: 1px;
+}
+
+[data-ch-part="bullet-key-item"][data-ch-level="1"] rect {
+  fill: color-mix(in srgb, var(--ch-neutral) var(--_ch-bullet-band-1), var(--ch-surface));
+}
+
+[data-ch-part="bullet-key-item"][data-ch-level="2"] rect {
+  fill: color-mix(in srgb, var(--ch-neutral) var(--_ch-bullet-band-2), var(--ch-surface));
+}
+
+[data-ch-part="bullet-key-item"][data-ch-kind="target"] rect {
+  fill: var(--ch-ink);
+}
+
+/* The headline figure is strong; a missed row's difference takes the loss text tone, as its
+   headline does. */
+[data-ch-part="bullet"] [data-ch-side="right"] [data-ch-part="row-label"] {
+  font-weight: 600;
+}
+
+[data-ch-part="bullet"]
+  [data-ch-part="row-label"][data-ch-tone="loss"]
+  + [data-ch-part="row-sublabel"] {
+  fill: color-mix(in srgb, var(--ch-loss) var(--ch-tone-text-mix), var(--ch-ink));
+}
+
 /* ---------- Tooltip pill ---------- */
 /* As wide as the content (not the space left of the anchor), capped at the chart width by an
    inline max-width; past that the pill wraps between, and then inside, its segments. */
@@ -998,6 +1093,8 @@
 [data-ch-part="region"][data-ch-fill="hatch"],
 [data-ch-part="gantt-segment"][data-ch-fill="hatch"],
 [data-ch-part="gantt-key-item"] [data-ch-fill="hatch"],
+[data-ch-part="bullet-forecast"],
+[data-ch-part="bullet-key-item"] [data-ch-fill="hatch"],
 [data-ch-part="bar"][data-ch-tone="accent-soft"],
 [data-ch-part="dot"][data-ch-tone="accent-soft"]:not([data-ch-soft]),
 [data-ch-part="bubble"][data-ch-tone="accent-soft"],
@@ -2071,6 +2168,7 @@
       [data-ch-part="gantt-tick"],
       [data-ch-part="gantt-value"],
       [data-ch-part="gantt-key-item"] text,
+      [data-ch-part="bullet-key-item"] text,
       [data-ch-orientation="horizontal"] [data-ch-part="funnel-name"],
       [data-ch-part="donut-center-label"],
       [data-ch-part="donut-value"]
@@ -2366,6 +2464,26 @@
   [data-ch-part="legend-swatch"][data-ch-shape="tick"] {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+
+  /* Bullet bands lose their greys: each keeps its extent through a border (the band selector
+     carries [data-ch-level] to beat the per-level shade rules). The bar, the hatch and the tick
+     follow the mapped tokens; the tick's Canvas outline keeps it visible across the bar. */
+  [data-ch-part="bullet-band"][data-ch-level],
+  [data-ch-part="bullet-key-item"][data-ch-kind="band"] rect {
+    fill: Canvas;
+    stroke: GrayText;
+    stroke-width: 1px;
+  }
+
+  [data-ch-part="bullet-outline"] {
+    fill: Canvas;
+  }
+
+  [data-ch-part="bullet-target"],
+  [data-ch-part="bullet-key-item"][data-ch-kind="target"] rect {
+    fill: CanvasText;
+    stroke: Canvas;
   }
 
   [data-ch-part="runway-row"][data-ch-selected="true"] {

@@ -75,7 +75,7 @@
       "id": "n7",
       "type": "chart-index",
       "props": {
-        "heading": "Nineteen charts, one grammar",
+        "heading": "Twenty charts, one grammar",
         "lede": "Pick the chart by the question it answers. Each page has live examples and a props table.",
         "items": [
           {
@@ -101,6 +101,12 @@
             "text": "Plan against actual, side by side",
             "href": "/docs/comparison-bars",
             "thumb": "comparison-bars"
+          },
+          {
+            "label": "BulletChart",
+            "text": "Each measure against its target and bands",
+            "href": "/docs/bullet-chart",
+            "thumb": "bullet"
           },
           {
             "label": "RankedBars",

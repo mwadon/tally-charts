@@ -191,6 +191,24 @@ export interface ChartMessages {
   treemapName: string
   /** The name of a Treemap's shade measure when `shade` is a function. */
   headerShade: string
+  /** A BulletChart row's forecast, read aloud, as in "forecast $1.84M". Placeholder: `{value}`. */
+  forecast: string
+  /** A BulletChart row's difference measured from its forecast, as in "−$160K forecast". Placeholder: `{delta}`. */
+  deltaForecast: string
+  /** The worst band of a BulletChart row. */
+  rangePoor: string
+  /** The middle band of a BulletChart row with three bands. */
+  rangeFair: string
+  /** The best band of a BulletChart row. */
+  rangeGood: string
+  /** BulletChart legend: the target tick. */
+  legendTarget: string
+  /** BulletChart legend: the hatched forecast. */
+  legendForecast: string
+  /** The target column of a BulletChart data table. A header taken from a string accessor keeps the field name. */
+  headerTarget: string
+  /** The forecast column of a BulletChart data table. A header taken from a string accessor keeps the field name. */
+  headerForecast: string
 }
 
 // One `const` per default, read at the call site as `messages.noData ?? NO_DATA`, so a bundle holds
@@ -290,6 +308,15 @@ export const HEADER_BASELINE_END = 'Baseline end'
 export const HEADER_PROGRESS = 'Progress'
 export const TREEMAP_NAME = 'Treemap'
 export const HEADER_SHADE = 'Shade'
+export const FORECAST = 'forecast {value}'
+export const DELTA_FORECAST = '{delta} forecast'
+export const RANGE_POOR = 'Poor'
+export const RANGE_FAIR = 'Fair'
+export const RANGE_GOOD = 'Good'
+export const LEGEND_TARGET = 'Target'
+export const LEGEND_FORECAST = 'Forecast'
+export const HEADER_TARGET = 'Target'
+export const HEADER_FORECAST = 'Forecast'
 
 /**
  * The English text of every key in `ChartMessages`. The wording isn't public and can change in any
@@ -390,6 +417,15 @@ export const DEFAULT_MESSAGES: Readonly<ChartMessages> = {
   headerProgress: HEADER_PROGRESS,
   treemapName: TREEMAP_NAME,
   headerShade: HEADER_SHADE,
+  forecast: FORECAST,
+  deltaForecast: DELTA_FORECAST,
+  rangePoor: RANGE_POOR,
+  rangeFair: RANGE_FAIR,
+  rangeGood: RANGE_GOOD,
+  legendTarget: LEGEND_TARGET,
+  legendForecast: LEGEND_FORECAST,
+  headerTarget: HEADER_TARGET,
+  headerForecast: HEADER_FORECAST,
 }
 
 /** Fills `{name}` placeholders from `values`; an unknown placeholder stays as text. */

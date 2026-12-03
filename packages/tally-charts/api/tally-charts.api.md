@@ -215,6 +215,35 @@ export interface BridgeStep {
     value: number;
 }
 
+// @public (undocumented)
+export function BulletChart<D>(input: BulletChartProps<D>): JSX.Element;
+
+// @public (undocumented)
+export type BulletChartProps<D> = ChartName & Omit<ChartPassThroughProps<D>, 'aspectRatio' | 'dimInactive'> & {
+    data: readonly D[];
+    label: Accessor<D, string>;
+    value: Accessor<D, number>;
+    target?: Accessor<D, number | undefined>;
+    ranges?: Accessor<D, readonly number[] | undefined>;
+    forecast?: Accessor<D, number | undefined>;
+    min?: Accessor<D, number | undefined>;
+    max?: Accessor<D, number | undefined>;
+    id?: Accessor<D, Id>;
+    format?: FormatSpec;
+    rowFormat?: Accessor<D, FormatSpec | undefined>;
+    good?: 'up' | 'down';
+    rowGood?: Accessor<D, 'up' | 'down' | undefined>;
+    rangeLabels?: readonly string[];
+    layout?: 'auto' | 'columns' | 'stacked';
+    rowHeight?: number;
+    labelWidth?: number;
+    valueWidth?: number;
+    showValues?: boolean;
+    legend?: boolean;
+    dataTable?: boolean | DataTableOptions;
+    tooltip?: ChartTooltip<D>;
+};
+
 // @public
 export function Callout(input: CalloutProps): ReactPortal | null;
 
@@ -275,8 +304,10 @@ export interface ChartMessages {
     chartRole: string;
     deltaDown: string;
     deltaFlat: string;
+    deltaForecast: string;
     deltaUp: string;
     early: string;
+    forecast: string;
     headerActual: string;
     headerBaselineEnd: string;
     headerBaselineStart: string;
@@ -287,6 +318,7 @@ export interface ChartMessages {
     headerDate: string;
     headerDifference: string;
     headerEnd: string;
+    headerForecast: string;
     headerGroup: string;
     headerItem: string;
     headerName: string;
@@ -307,6 +339,7 @@ export interface ChartMessages {
     headerStart: string;
     headerStatus: string;
     headerStep: string;
+    headerTarget: string;
     headerTotal: string;
     headerValue: string;
     headerX: string;
@@ -317,6 +350,7 @@ export interface ChartMessages {
     late: string;
     legendBaseline: string;
     legendDone: string;
+    legendForecast: string;
     legendLocked: string;
     legendMilestone: string;
     legendNoForecast: string;
@@ -325,6 +359,7 @@ export interface ChartMessages {
     legendProjectedUse: string;
     legendReset: string;
     legendRunsOut: string;
+    legendTarget: string;
     legendUnderShare: string;
     milestone: string;
     noData: string;
@@ -340,6 +375,9 @@ export interface ChartMessages {
     percentDone: string;
     planActual: string;
     position: string;
+    rangeFair: string;
+    rangeGood: string;
+    rangePoor: string;
     resetMark: string;
     runningTotalLabel: string;
     statusAtReset: string;

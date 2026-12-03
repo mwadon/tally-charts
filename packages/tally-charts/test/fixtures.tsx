@@ -1,7 +1,9 @@
+import type { FormatSpec } from '../src'
 import {
   Axis,
   Bars,
   BridgeChart,
+  BulletChart,
   Chart,
   ComparisonBars,
   Delta,
@@ -631,6 +633,62 @@ export function RevenueTreemap({ initialWidth }: { initialWidth?: number } = {})
       breaks={[10, 20, 30, 40]}
       shadeLabel="Gross margin"
       shadeFormat={{ preset: 'percent', digits: 0 }}
+      initialWidth={initialWidth}
+    />
+  )
+}
+
+/** The shared "targets" data: four fictional operating targets, the last with a forecast. */
+export const operatingTargets: {
+  name: string
+  value: number
+  target: number
+  ranges: number[]
+  forecast?: number
+  format: FormatSpec
+}[] = [
+  {
+    name: 'Gross margin',
+    value: 36,
+    target: 32,
+    ranges: [20, 32, 50],
+    format: { preset: 'percent', digits: 0 },
+  },
+  {
+    name: 'On-time completion',
+    value: 84,
+    target: 90,
+    ranges: [70, 90, 100],
+    format: { preset: 'percent', digits: 0 },
+  },
+  {
+    name: 'Crew utilization',
+    value: 78,
+    target: 75,
+    ranges: [60, 80, 100],
+    format: { preset: 'percent', digits: 0 },
+  },
+  {
+    name: 'Revenue, full year',
+    value: 1520000,
+    target: 2000000,
+    ranges: [1200000, 1800000, 2400000],
+    forecast: 1840000,
+    format: 'currency-compact',
+  },
+]
+
+export function OperatingTargets({ initialWidth }: { initialWidth?: number } = {}) {
+  return (
+    <BulletChart
+      title="Operating targets"
+      data={operatingTargets}
+      label="name"
+      value="value"
+      target="target"
+      ranges="ranges"
+      forecast="forecast"
+      rowFormat="format"
       initialWidth={initialWidth}
     />
   )

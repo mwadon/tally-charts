@@ -651,6 +651,130 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }
     })
 
+    for (const [id, counts] of [
+      // The targets: 4 rows of 3 bands, bars accent, loss, accent, accent; one forecast; the
+      // ticks of rows 1 and 3 cross their bars.
+      ['charts-bulletchart--light', { bands: 12, accent: 3, loss: 1, forecasts: 1, crossings: 2 }],
+      // Lower is better: Overtime's loss bar is crossed by its tick (64 h against 48 h).
+      ['charts-bulletchart--costs', { bands: 12, accent: 3, loss: 1, forecasts: 0, crossings: 1 }],
+    ] as const) {
+      test(`bullet bands keep a border, bars and ticks stay apart, the hatch stays a pattern in ${id} (${colorScheme})`, async ({
+        page,
+      }) => {
+        await openForced(page, id, colorScheme)
+        const { canvas, resolve, isRealColor } = await colorHelpers(page)
+        const root = '#storybook-root'
+        const canvasRgba = await resolve(canvas)
+        const canvasText = await resolve(await systemColor(page, 'CanvasText'))
+        const highlight = await resolve(await systemColor(page, 'Highlight'))
+        const read = (selector: string) =>
+          page.locator(`${root} ${selector}`).evaluateAll((els) =>
+            els.map((el) => {
+              const style = getComputedStyle(el)
+              const box = el.getBoundingClientRect()
+              const pattern = /^url\("?#([^")]+)"?\)$/.exec(style.fill)?.[1]
+              const line = pattern ? document.getElementById(pattern)?.querySelector('line') : null
+              const stripe = line ? getComputedStyle(line) : undefined
+              return {
+                tone: el.getAttribute('data-ch-tone'),
+                fill: style.fill,
+                stroke: style.stroke,
+                strokeWidth: Number.parseFloat(style.strokeWidth),
+                stripe: stripe?.stroke,
+                stripeWidth: stripe ? Number.parseFloat(stripe.strokeWidth) : 0,
+                left: box.left,
+                right: box.right,
+                mid: box.top + box.height / 2,
+                width: box.width,
+              }
+            }),
+          )
+
+        // Bands lose their greys and keep their extent through a GrayText border.
+        const bands = await read('[data-ch-part="bullet-band"]')
+        expect(bands).toHaveLength(counts.bands)
+        for (const band of bands) {
+          expect(await resolve(band.fill)).toEqual(canvasRgba)
+          expect(await isRealColor(band.stroke)).toBe(true)
+          expect(band.strokeWidth).toBeGreaterThanOrEqual(1)
+        }
+        // The bar outline is Canvas, so it separates the bar from the band borders.
+        const outlines = await read('[data-ch-part="bullet-outline"]')
+        expect(outlines.length).toBeGreaterThan(0)
+        for (const o of outlines) expect(await resolve(o.fill)).toEqual(canvasRgba)
+
+        // Bars: system colours, never Canvas; accent is Highlight, loss CanvasText.
+        const bars = await read('[data-ch-part="bullet-bar"] [data-ch-part="bar"]')
+        expect(bars.filter((b) => b.tone === 'accent')).toHaveLength(counts.accent)
+        expect(bars.filter((b) => b.tone === 'loss')).toHaveLength(counts.loss)
+        for (const bar of bars) {
+          expect(bar.width).toBeGreaterThan(0)
+          expect(await isRealColor(bar.fill)).toBe(true)
+          expect(await resolve(bar.fill)).toEqual(bar.tone === 'loss' ? canvasText : highlight)
+        }
+
+        // Ticks: CanvasText with a Canvas outline painted under the fill. They differ from the
+        // canvas and from every accent bar; where a tick crosses a bar it differs from that bar or,
+        // for a loss bar (CanvasText too), its Canvas outline parts the two.
+        const ticks = await read('[data-ch-part="bullet-target"]')
+        expect(ticks.length).toBeGreaterThan(0)
+        let crossings = 0
+        for (const tick of ticks) {
+          expect(await isRealColor(tick.fill)).toBe(true)
+          expect(await resolve(tick.fill)).toEqual(canvasText)
+          expect(await resolve(tick.stroke)).toEqual(canvasRgba)
+          expect(tick.strokeWidth).toBeGreaterThanOrEqual(2)
+          for (const bar of bars.filter((b) => b.tone === 'accent')) {
+            expect(await resolve(bar.fill)).not.toEqual(await resolve(tick.fill))
+          }
+          const crossed = bars.filter(
+            (b) => Math.abs(b.mid - tick.mid) < 1 && b.left < tick.right && b.right > tick.left,
+          )
+          for (const bar of crossed) {
+            crossings++
+            expect(await resolve(tick.stroke)).not.toEqual(await resolve(bar.fill))
+          }
+        }
+        expect(crossings).toBe(counts.crossings)
+
+        // The hatched forecast stays a pattern: a url() fill with real stripes, and an outline.
+        const forecasts = await read('[data-ch-part="bullet-forecast"]')
+        expect(forecasts).toHaveLength(counts.forecasts)
+        for (const f of forecasts) {
+          expect(f.fill).toMatch(/^url\(/)
+          expect(await isRealColor(f.stripe ?? 'none')).toBe(true)
+          expect(f.stripeWidth).toBeGreaterThan(0)
+          expect(await isRealColor(f.stroke)).toBe(true)
+          expect(f.strokeWidth).toBeGreaterThanOrEqual(1)
+        }
+
+        // The key: band swatches keep a border, the target tick is CanvasText, the Forecast
+        // swatch (only where a hatch is drawn) is still a pattern with an outline, text is real.
+        const swatches = await read('[data-ch-part="bullet-key-item"][data-ch-kind="band"] rect')
+        expect(swatches).toHaveLength(3)
+        for (const s of swatches) {
+          expect(await isRealColor(s.stroke)).toBe(true)
+          expect(s.strokeWidth).toBeGreaterThanOrEqual(1)
+        }
+        const keyTick = await read('[data-ch-part="bullet-key-item"][data-ch-kind="target"] rect')
+        expect(keyTick).toHaveLength(1)
+        expect(await isRealColor(keyTick[0]?.fill ?? 'none')).toBe(true)
+        expect(await resolve(keyTick[0]?.fill ?? 'none')).toEqual(canvasText)
+        const keyHatch = await read('[data-ch-part="bullet-key-item"] [data-ch-fill="hatch"]')
+        expect(keyHatch).toHaveLength(counts.forecasts > 0 ? 1 : 0)
+        for (const h of keyHatch) {
+          expect(h.fill).toMatch(/^url\(/)
+          expect(await isRealColor(h.stripe ?? 'none')).toBe(true)
+          expect(h.stripeWidth).toBeGreaterThan(0)
+          expect(await isRealColor(h.stroke)).toBe(true)
+          expect(h.strokeWidth).toBeGreaterThanOrEqual(1)
+        }
+        const keyText = await read('[data-ch-part="bullet-key-item"] text')
+        expect(keyText.length).toBe(counts.forecasts > 0 ? 5 : 4)
+        for (const t of keyText) expect(await isRealColor(t.fill)).toBe(true)
+      })
+    }
+
     test('heatmap levels differ by border width and keep a focus ring', async ({ page }) => {
       await openForced(page, 'reference-where-it-leaks--light', colorScheme)
       const borders = await page

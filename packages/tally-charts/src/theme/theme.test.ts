@@ -782,6 +782,160 @@ describe('theme.css', () => {
     expect(css).not.toContain('.ch-tone-text')
   })
 
+  describe('bullet', () => {
+    const SHARES = ['44%', '27%', '13%']
+    const DARK_SHARES = ['60%', '38%', '20%']
+    const bandFill = (level: 1 | 2 | 3) =>
+      `color-mix(in srgb, var(--ch-neutral) var(--_ch-bullet-band-${level}), var(--ch-surface))`
+    const bandColors = (theme: keyof typeof THEMES) =>
+      ([1, 2, 3] as const).map((level) => hex(resolve(bandFill(level), THEMES[theme])))
+    const surfaceOf = (theme: keyof typeof THEMES) => hex(THEMES[theme].get('--ch-surface'))
+
+    it('declares the three band shares in every theme block, light at the artboard values', () => {
+      const system = declarations(/:root:not\(\[data-ch-theme="light"\]\)/)
+      for (const block of [THEMES.light, THEMES.dark, system]) {
+        // All three, each a percentage: a block that declares only one share fails.
+        expect([1, 2, 3].map((level) => block.get(`--_ch-bullet-band-${level}`))).toEqual([
+          expect.stringMatching(/^\d+(\.\d+)?%$/),
+          expect.stringMatching(/^\d+(\.\d+)?%$/),
+          expect.stringMatching(/^\d+(\.\d+)?%$/),
+        ])
+      }
+      expect([1, 2, 3].map((level) => THEMES.light.get(`--_ch-bullet-band-${level}`))).toEqual(
+        SHARES,
+      )
+      // Dark takes larger steps (tuned on the dark screenshot), the same in both dark blocks.
+      for (const block of [THEMES.dark, system]) {
+        expect([1, 2, 3].map((level) => block.get(`--_ch-bullet-band-${level}`))).toEqual(
+          DARK_SHARES,
+        )
+      }
+    })
+
+    it('paints each band level from its share of the neutral over the surface', () => {
+      expect(css).toContain(`[data-ch-part="bullet-band"] {\n  fill: ${bandFill(3)};`)
+      for (const level of [1, 2] as const) {
+        expect(css).toContain(
+          `[data-ch-part="bullet-band"][data-ch-level="${level}"] {\n  fill: ${bandFill(level)};`,
+        )
+      }
+    })
+
+    it.each(Object.keys(THEMES) as (keyof typeof THEMES)[])(
+      'keeps the band grades apart, darkest first, in the $0 theme',
+      (theme) => {
+        const [worst, middle, best] = bandColors(theme) as [Rgb, Rgb, Rgb]
+        const surface = surfaceOf(theme)
+        expect(contrast(worst, surface)).toBeGreaterThan(contrast(middle, surface))
+        expect(contrast(worst, middle)).toBeGreaterThanOrEqual(1.1)
+        expect(contrast(middle, best)).toBeGreaterThanOrEqual(1.1)
+        expect(contrast(best, surface)).toBeGreaterThanOrEqual(1.1)
+      },
+    )
+
+    it.each(Object.keys(THEMES) as (keyof typeof THEMES)[])(
+      'keeps the bar at 3:1 on its surface outline and the tick at 3:1 on the bands, $0 theme',
+      (theme) => {
+        const surface = surfaceOf(theme)
+        for (const tone of ['accent', 'loss']) {
+          expect(contrast(hex(THEMES[theme].get(`--ch-${tone}`)), surface)).toBeGreaterThanOrEqual(
+            3,
+          )
+        }
+        const ink = hex(THEMES[theme].get('--ch-ink'))
+        // The tick's own outline is the surface, so it holds against the bar too.
+        expect(contrast(ink, surface)).toBeGreaterThanOrEqual(3)
+        for (const band of bandColors(theme)) expect(contrast(ink, band)).toBeGreaterThanOrEqual(3)
+      },
+    )
+
+    it('outlines the tick in the surface, under its ink fill', () => {
+      expect(themed).toMatch(
+        /\[data-ch-part="bullet-target"\] \{\s*fill: var\(--ch-ink\);\s*stroke: var\(--ch-surface\);\s*stroke-width: 2px;\s*paint-order: stroke;/,
+      )
+    })
+
+    it('outlines the hatched forecast like other hatched marks', () => {
+      const rule = css.match(/\[data-ch-part="bar"\]\[data-ch-fill="hatch"\],[^{]*\{/)?.[0]
+      expect(rule).toContain('[data-ch-part="bullet-forecast"]')
+    })
+
+    it('sets the headline in 600 and tones the difference of a missed row like its headline', () => {
+      expect(themed).toMatch(
+        /\[data-ch-part="bullet"\] \[data-ch-side="right"\] \[data-ch-part="row-label"\] \{\s*font-weight: 600;/,
+      )
+      expect(themed).toMatch(
+        /\[data-ch-part="bullet"\]\s+\[data-ch-part="row-label"\]\[data-ch-tone="loss"\]\s+\+\s+\[data-ch-part="row-sublabel"\] \{\s*fill: color-mix\(in srgb, var\(--ch-loss\) var\(--ch-tone-text-mix\), var\(--ch-ink\)\);/,
+      )
+    })
+
+    it('keeps the bands, forecast and tick out of pointer events', () => {
+      const rule =
+        css.match(
+          /\[data-ch-part="bar"\],\s*\[data-ch-part="bar-track"\],[^{]*\{\s*pointer-events: none;/,
+        )?.[0] ?? ''
+      for (const part of ['bullet-band', 'bullet-forecast', 'bullet-target']) {
+        expect(rule).toContain(`[data-ch-part="${part}"]`)
+      }
+    })
+
+    it('borders the bands and inks the tick in forced colors, in the rows and the key', () => {
+      // The band selector carries [data-ch-level] so it outranks the per-level shade rules
+      // ([data-ch-part="bullet-band"][data-ch-level="1"]); without it levels 1 and 2 kept a mix.
+      expect(forced).toMatch(
+        /\[data-ch-part="bullet-band"\]\[data-ch-level\],\s*\[data-ch-part="bullet-key-item"\]\[data-ch-kind="band"\] rect \{\s*fill: Canvas;\s*stroke: GrayText;\s*stroke-width: 1px;/,
+      )
+      expect(forced).toMatch(
+        /\[data-ch-part="bullet-target"\],\s*\[data-ch-part="bullet-key-item"\]\[data-ch-kind="target"\] rect \{\s*fill: CanvasText;\s*stroke: Canvas;/,
+      )
+    })
+
+    it('paints the bar outline in the surface from CSS, Canvas in forced colors', () => {
+      expect(themed).toMatch(/\[data-ch-part="bullet-outline"\] \{\s*fill: var\(--ch-surface\);/)
+      expect(forced).toMatch(/\[data-ch-part="bullet-outline"\] \{\s*fill: Canvas;/)
+      const rule =
+        css.match(
+          /\[data-ch-part="bar"\],\s*\[data-ch-part="bar-track"\],[^{]*\{\s*pointer-events: none;/,
+        )?.[0] ?? ''
+      expect(rule).toContain('[data-ch-part="bullet-outline"]')
+    })
+
+    it('grows the outline and the hatch with the bar on entry, from the plot start', () => {
+      // view-box: the origin is the plot's x = 0, where the bar starts, so the hatch scales from
+      // there with the bar instead of from its own left edge.
+      expect(css).toMatch(
+        /\[data-ch-part="bullet-outline"\],\s*\[data-ch-part="bullet-forecast"\] \{\s*transform-box: view-box;\s*transform-origin: 0 0;\s*\}/,
+      )
+      expect(css).toMatch(
+        /\[data-ch-animate="true"\] \[data-ch-part="bullet-outline"\],\s*\[data-ch-animate="true"\] \[data-ch-part="bullet-forecast"\] \{\s*animation: ch-grow-x var\(--ch-duration\) var\(--ch-ease\) both;\s*\}/,
+      )
+      // The same keyframes and the same reduced-motion switch as the bar.
+      expect(css).toMatch(
+        /@media \(prefers-reduced-motion: reduce\) \{\s*\[data-ch-root\] \*,[^}]*animation: none !important;/,
+      )
+    })
+
+    it('draws the key swatches like the marks: band shades with a grid border, ink tick, outlined hatch', () => {
+      expect(css).toContain(
+        `[data-ch-part="bullet-key-item"][data-ch-kind="band"] rect {\n  fill: ${bandFill(3)};\n  stroke: var(--ch-grid);\n  stroke-width: 1px;`,
+      )
+      for (const level of [1, 2] as const) {
+        expect(css).toContain(
+          `[data-ch-part="bullet-key-item"][data-ch-level="${level}"] rect {\n  fill: ${bandFill(level)};`,
+        )
+      }
+      expect(themed).toMatch(
+        /\[data-ch-part="bullet-key-item"\]\[data-ch-kind="target"\] rect \{\s*fill: var\(--ch-ink\);/,
+      )
+      expect(themed).toMatch(
+        /\[data-ch-part="bullet-key-item"\] text \{\s*fill: var\(--ch-ink-muted\);\s*font-size: 13px;/,
+      )
+      const hatched = css.match(/\[data-ch-part="bar"\]\[data-ch-fill="hatch"\],[^{]*\{/)?.[0]
+      expect(hatched).toContain('[data-ch-part="bullet-key-item"] [data-ch-fill="hatch"]')
+      expect(forced).toContain('[data-ch-part="bullet-key-item"] text,')
+    })
+  })
+
   it('keeps the forced-colors block last, so nothing after it can undo it', () => {
     // After the media block's closing brace only whitespace remains: no top-level rule follows.
     let depth = 0
