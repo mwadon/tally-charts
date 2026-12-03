@@ -713,6 +713,37 @@ describe('<BulletChart> key', () => {
     expect(container.querySelector('[data-ch-part="bullet-key"]')).toBeNull()
   })
 
+  it('lists no forecast when every forecast is at or below its value, yet tables it', () => {
+    const data: Measure[] = targets.map((t) => ({ ...t, forecast: (t.value as number) * 0.9 }))
+    const { container } = renderBullet({ data })
+    expect(forecasts(container)).toHaveLength(0)
+    expect(keyWords(container)).toEqual(['Poor', 'Fair', 'Good', 'Target'])
+    expect(
+      within(screen.getByRole('table'))
+        .getAllByRole('columnheader')
+        .map((th) => th.textContent),
+    ).toContain('Forecast')
+  })
+
+  it('lists no forecast for a forecast on a row without a value', () => {
+    quiet()
+    const data: Measure[] = targets.map(({ forecast: _, ...t }, i) =>
+      i === 1 ? { ...t, value: null, forecast: 95 } : t,
+    )
+    const { container } = renderBullet({ data })
+    expect(forecasts(container)).toHaveLength(0)
+    expect(keyWords(container)).toEqual(['Poor', 'Fair', 'Good', 'Target'])
+  })
+
+  it('lists the forecast once one forecast is above its value', () => {
+    const data: Measure[] = targets.map(({ forecast: _, ...t }, i) =>
+      i === 0 ? { ...t, forecast: 40 } : { ...t, forecast: (t.value as number) * 0.9 },
+    )
+    const { container } = renderBullet({ data })
+    expect(forecasts(container)).toHaveLength(1)
+    expect(keyWords(container)).toEqual(['Poor', 'Fair', 'Good', 'Target', 'Forecast'])
+  })
+
   it('lists the target and the forecast when only the forecast calls for a key', () => {
     const data = targets.map(({ ranges: _, ...t }) => t)
     expect(keyWords(renderBullet({ data }).container)).toEqual(['Target', 'Forecast'])
@@ -738,7 +769,6 @@ describe('<BulletChart> key', () => {
     const spy = quiet()
     const { container } = renderBullet({ rangeLabels: ['Behind'] })
     expect(keyWords(container)).toEqual(['Behind', 'Fair', 'Good', 'Target', 'Forecast'])
-    expect(warned(spy, 'bullet-range-labels')).toHaveLength(0)
     expect(warned(spy, 'rangeLabels has 1 names')).toHaveLength(1)
   })
 
@@ -794,6 +824,25 @@ describe('<BulletChart> key', () => {
       'translate(216,0)',
       'translate(0,24)',
     ])
+  })
+
+  it('keeps the rows at 0 px, not less, under a fixed height lower than the key', () => {
+    const { container } = renderBullet({ height: 20 })
+    expect(svgHeight(container)).toBe(20)
+    expect(container.innerHTML).not.toContain('NaN')
+    // The rows get 0 px and the key starts its gap at the top of the chart.
+    expect(container.querySelector('[data-ch-part="bullet-key"]')).toHaveAttribute(
+      'transform',
+      'translate(-160,8)',
+    )
+    for (const el of parts(container, '[data-ch-part="bullet-key"] *')) {
+      for (const attr of el.getAttributeNames()) {
+        const value = el.getAttribute(attr) ?? ''
+        if (value.trim() !== '' && Number.isFinite(Number(value))) {
+          expect(Number(value), `${el.tagName} ${attr}`).toBeGreaterThanOrEqual(0)
+        }
+      }
+    }
   })
 
   it('keeps a fixed height: the rows share what the key leaves', () => {

@@ -596,6 +596,10 @@ export function BulletChart<D>({
   const barRows = useMemo(() => rows.filter((r) => Number.isFinite(r.bar)), [rows])
   const hasTargets = rows.some((r) => r.targetText !== '')
   const hasForecasts = rows.some((r) => r.forecastText !== '')
+  // The key lists the hatch only when some row draws one (the condition BulletRows draws it on).
+  const drawsForecast = rows.some(
+    (r) => r.geometry.drawable && Number.isFinite(r.geometry.forecastEnd),
+  )
   const anyGraded = gradedBands(rows) > 0
 
   // The key: the band shades graded rows use, worst first; the target tick once the key is drawn
@@ -611,11 +615,11 @@ export function BulletChart<D>({
     const items: BulletKeyItem[] = ([1, 2, 3] as const)
       .filter((level) => used.has(level))
       .map((level) => ({ kind: 'band', level, text: nameOf(level) }))
-    if (items.length === 0 && !hasForecasts) return []
+    if (items.length === 0 && !drawsForecast) return []
     if (hasTargets) items.push({ kind: 'target', text: targetWord })
-    if (hasForecasts) items.push({ kind: 'forecast', text: forecastWord })
+    if (drawsForecast) items.push({ kind: 'forecast', text: forecastWord })
     return items
-  }, [legend, rows, nameOf, hasTargets, hasForecasts, targetWord, forecastWord])
+  }, [legend, rows, nameOf, hasTargets, drawsForecast, targetWord, forecastWord])
 
   // Stacked text: the label and the headline on the first line, the target and the difference
   // under them.
@@ -637,9 +641,12 @@ export function BulletChart<D>({
     const rowsFit = fit.layoutFor(width)
     const keyHeight = placeKey(keyItems, width).height
     if (keyHeight === 0) return rowsFit
+    const total = height === undefined ? rowsFit.height + keyHeight : rowsFit.height
+    const { top, bottom } = rowsFit.margin
+    // A fixed height lower than the key leaves the rows 0 px, never less.
     return {
-      margin: { ...rowsFit.margin, bottom: rowsFit.margin.bottom + keyHeight },
-      height: height === undefined ? rowsFit.height + keyHeight : rowsFit.height,
+      margin: { ...rowsFit.margin, bottom: Math.min(bottom + keyHeight, Math.max(0, total - top)) },
+      height: total,
     }
   }
 
