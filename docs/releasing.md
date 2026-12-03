@@ -248,6 +248,13 @@ Steps:
 6. **Webhook**: set it up after the site is on Vercel and its URL is known, following §11 steps 4–5
    (`POST https://<domain>/api/revalidate`, check with `curl`, change visible within 60 s).
 
+A page is stored in glokki under its path on the site: `/` for the home page, `/docs/<slug>` for
+the rest, so the link of a page in the glokki panel (Frontend URL plus slug) opens it. A tenant
+that was seeded before this (`/home`, `/line-chart`) keeps working: the site still reads the old
+slugs, and the next seed moves each page to its new slug (`update  /docs/line-chart (slug)`),
+keeping the page and its history. Move the pages only after the site that reads the new slugs is
+deployed: an older build finds nothing under them.
+
 Running it again is safe: a page that already matches its fixture (title, the seo fields of the
 fixture, the block types in order and the props of the fixture on top of the defaults of the
 block, exactly) and is published is skipped, and nothing is written. A prop or a seo field that
@@ -337,7 +344,7 @@ command); it holds no secret and no value of any variable.
    the pages are the published ones, read uncached. After the seed (§10) open the visual editor
    once to sync the block registry. The editor loads the site in an iframe, by the slug of
    the page in the CMS: `https://<domain>/<slug>?_editor=1&_editorOrigin=<origin of the admin>`
-   (`/home` for the home page, `/line-chart` for `/docs/line-chart`). Requests with `?_editor=1`
+   (the slug is the path of the page: `/` for the home page, `/docs/line-chart`). Requests with `?_editor=1`
    are rewritten to the dynamic `/_cms` route, which opens the editor whether or not the page is
    published yet, so Test Connection and the first page work on an empty tenant. Block templates
    are edited at `/_editor-preview`. The origin of the admin must be the origin of `CMS_BASE_URL`

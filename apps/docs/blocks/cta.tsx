@@ -6,7 +6,9 @@ export const ctaSchema = z.object({
   heading: z.string().min(1),
   text: z.string().optional(),
   command: z.string().optional(),
-  action: z.object({ label: z.string().min(1), href: z.string().min(1) }).optional(),
+  // Two flat strings, not an object: glokki has no object field and would store it as text.
+  actionLabel: z.string().min(1).optional(),
+  actionHref: z.string().min(1).optional(),
 })
 
 export type CtaProps = z.infer<typeof ctaSchema>
@@ -20,7 +22,8 @@ export const ctaBlock = defineBlock({
   defaultProps: {
     heading: 'Draw your first chart',
     command: 'npm i tally-charts',
-    action: { label: 'Getting started', href: '/docs/getting-started' },
+    actionLabel: 'Getting started',
+    actionHref: '/docs/getting-started',
   },
   propsSchema: ctaSchema,
   component: CtaView,

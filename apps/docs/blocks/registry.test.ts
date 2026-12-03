@@ -57,6 +57,21 @@ test('every defaultProps passes its own schema', () => {
     expect(parseBlockProps(d.type, d.defaultProps).success, d.type).toBe(true)
 })
 
+test('no prop is a nested object, which glokki stores as text and then rejects', () => {
+  // glokki has no object field: the SDK serializes `z.object()` as `text`, so `add_block` answers
+  // "expected string, received object". Lists of objects are fine (`fieldType: 'array'`).
+  for (const d of blockRegistry.getSerializedDefinitions()) {
+    const shape = blockSchemas[d.type as keyof typeof blockSchemas].shape as Record<string, unknown>
+    for (const field of d.fields) {
+      let schema = shape[field.name] as { def?: { type?: string; innerType?: unknown } }
+      while (schema.def?.innerType) schema = schema.def.innerType as typeof schema
+      const kind = schema.def?.type
+      expect(kind, `${d.type}.${field.name}`).not.toBe('object')
+      expect(field.fieldType === 'array', `${d.type}.${field.name}`).toBe(kind === 'array')
+    }
+  }
+})
+
 test('blockSchemas has one schema per registered type', () => {
   expect(Object.keys(blockSchemas)).toEqual(types)
 })

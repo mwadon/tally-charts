@@ -296,10 +296,8 @@
         "heading": "Draw your first chart",
         "text": "Install the package, pass your rows, name the columns.",
         "command": "npm i tally-charts",
-        "action": {
-          "label": "Getting started",
-          "href": "/docs/getting-started"
-        }
+        "actionLabel": "Getting started",
+        "actionHref": "/docs/getting-started"
       }
     }
   ],

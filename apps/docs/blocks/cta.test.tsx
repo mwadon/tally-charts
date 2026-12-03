@@ -8,7 +8,8 @@ const props: CtaProps = {
   heading: 'Draw your first chart',
   text: 'Install the package.',
   command: 'npm i tally-charts',
-  action: { label: 'Getting started', href: '/docs/getting-started' },
+  actionLabel: 'Getting started',
+  actionHref: '/docs/getting-started',
 }
 
 test('renders the heading, the text, the command with a copy button and the button', () => {
@@ -34,6 +35,23 @@ test('only the heading is required', () => {
   expect(container.querySelector('.cta-actions')).toBeNull()
 })
 
+test('the button needs both the label and the href', () => {
+  const { container } = render(<CtaView heading="H" actionLabel="Go" />)
+
+  expect(screen.queryByRole('link')).toBeNull()
+  expect(container.querySelector('.cta-actions')).toBeNull()
+})
+
+test('every field is one glokki can store (no nested object)', () => {
+  expect(ctaBlock.fields.map((field) => [field.name, field.fieldType])).toEqual([
+    ['heading', 'text'],
+    ['text', 'text'],
+    ['command', 'text'],
+    ['actionLabel', 'text'],
+    ['actionHref', 'text'],
+  ])
+})
+
 test('the registered component is the view and the schema accepts the props', () => {
   expect(ctaBlock.component).toBe(CtaView)
   expect(ctaSchema.safeParse(props).success).toBe(true)
@@ -41,8 +59,9 @@ test('the registered component is the view and the schema accepts the props', ()
 
 test.each([
   ['no heading', { text: 'a' }],
-  ['an action without href', { heading: 'H', action: { label: 'a' } }],
-  ['an action with an empty label', { heading: 'H', action: { label: '', href: '/a' } }],
+  ['an empty action label', { heading: 'H', actionLabel: '', actionHref: '/a' }],
+  ['an empty action href', { heading: 'H', actionLabel: 'a', actionHref: '' }],
+  ['an action as an object', { heading: 'H', actionLabel: { label: 'a', href: '/a' } }],
 ])('parseBlockProps rejects %s', (_, bad) => {
   expect(parseBlockProps('cta', bad).success).toBe(false)
 })

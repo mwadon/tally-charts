@@ -30,8 +30,8 @@ export interface EditorTarget {
 }
 
 /**
- * The page an editor request is for. glokki opens a page by its CMS slug (`/home`,
- * `/line-chart`); the paths of the site (`/`, `/docs/line-chart`) work too. Anything else is not
+ * The page an editor request is for. glokki opens a page by its CMS slug, the path of the site
+ * (`/`, `/docs/line-chart`); the slugs a tenant seeded before has (`/home`, `/line-chart`) work too. Anything else is not
  * a page of the docs: `null`.
  */
 export function resolveEditorTarget(segments: readonly string[] = []): EditorTarget | null {

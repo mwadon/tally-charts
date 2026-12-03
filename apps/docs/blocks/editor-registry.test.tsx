@@ -144,7 +144,7 @@ test('the home page blocks render in the editor: the chart is live and a link is
     {
       id: 'c2',
       type: 'cta',
-      props: { heading: 'Start', action: { label: 'Begin', href: '/docs/getting-started' } },
+      props: { heading: 'Start', actionLabel: 'Begin', actionHref: '/docs/getting-started' },
     },
   ] as unknown as ComponentNode[])
 

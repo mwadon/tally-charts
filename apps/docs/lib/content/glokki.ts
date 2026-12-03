@@ -1,5 +1,6 @@
 import { createClient } from '@glokki-cms/sdk'
 import { z } from 'zod'
+import { cmsSlug, legacyCmsSlug, siteSlug } from './cms-slug'
 import { deliveryPageSchema } from './fixtures'
 import {
   loadNavigationConfig,
@@ -12,9 +13,11 @@ import type { ContentSource, DeliveryPage, DeliveryPageListItem } from './types'
 export const CMS_TAG = 'cms'
 const PAGE_SIZE = 100
 
-// glokki stores and delivers a slug with a leading `/` (`/home`); the site and the fixtures use it
-// without (`home`). A slug that arrives without one is left alone.
-const bare = <T>(slug: T): T => (typeof slug === 'string' ? (slug.replace(/^\//, '') as T) : slug)
+// glokki stores a page under its path on the site (`/`, `/docs/line-chart`); the site and the
+// fixtures use the bare slug (`home`, `line-chart`). `cms-slug.ts` maps between the two, and still
+// reads the form of a tenant that was seeded before (`/home`, `/line-chart`).
+const isCurrent = (slug: unknown, site: string) =>
+  typeof slug === 'string' && `/${slug.replace(/^\/+/, '')}` === cmsSlug(site)
 
 interface GlokkiOptions {
   baseUrl: string
@@ -58,19 +61,21 @@ export function createGlokkiSource({
       : { fetchInit: { next: { tags: [CMS_TAG] } } }),
   })
 
-  // A slug that `getPage` refuses would be a 404 behind a sitemap entry or a static param, so
-  // such a page is not listed. The offset counts what the API sent, not what was kept.
+  // A page that is not one of the docs (`siteSlug` is `null`) would be a 404 behind a sitemap
+  // entry or a static param, so it is not listed. The offset counts what the API sent, not what
+  // was kept. A page stored in both forms is listed once, as the current one.
   async function listPages() {
-    const items: DeliveryPageListItem[] = []
+    const items = new Map<string, DeliveryPageListItem>()
     let received = 0
     for (;;) {
       const { data, meta } = await client.pages.list({ limit: PAGE_SIZE, offset: received })
       received += data.length
       for (const item of data) {
-        const slug = bare(item.slug)
-        if (typeof slug === 'string' && slugPattern.test(slug)) items.push({ ...item, slug })
+        const slug = siteSlug(item.slug)
+        if (slug === null) continue
+        if (!items.has(slug) || isCurrent(item.slug, slug)) items.set(slug, { ...item, slug })
       }
-      if (data.length === 0 || received >= meta.total) return items
+      if (data.length === 0 || received >= meta.total) return [...items.values()]
     }
   }
 
@@ -80,9 +85,11 @@ export function createGlokkiSource({
       // The SDK pastes the slug into the URL, and route params arrive decoded (`..%2F` is `../`):
       // anything but a plain slug could reach other endpoints with the API key.
       if (!slugPattern.test(slug)) return null
-      const page = await client.pages.getBySlug(slug)
+      const page =
+        (await client.pages.getBySlug(cmsSlug(slug))) ??
+        (await client.pages.getBySlug(legacyCmsSlug(slug)))
       if (!page) return null
-      const parsed = deliveryPageSchema.safeParse({ ...page, slug: bare(page.slug) })
+      const parsed = deliveryPageSchema.safeParse({ ...page, slug })
       if (!parsed.success)
         throw new Error(`glokki page "${slug}": ${z.prettifyError(parsed.error)}`)
       return parsed.data as unknown as DeliveryPage
@@ -90,7 +97,7 @@ export function createGlokkiSource({
     listPages,
     async getNavigation() {
       const [config, published] = await Promise.all([navigationConfig(), client.navigation.get()])
-      const slugs = new Set(published.map((item) => bare(item.slug)))
+      const slugs = new Set(published.map((item) => siteSlug(item.slug)))
       return withAvailability(config, (slug) => slugs.has(slug))
     },
   }
