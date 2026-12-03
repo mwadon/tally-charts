@@ -39,8 +39,8 @@ test('/?_editor=1 shows the home blocks through the editor canvas, without error
   expect(errors).toEqual([])
 })
 
-// glokki opens a page by the slug it stores (`/home`, `/line-chart`), not by the path of the site.
-test('the CMS slugs /home and /line-chart open the same pages in the editor', async ({ page }) => {
+// A tenant seeded before the pages moved under their site paths stores `/home` and `/line-chart`.
+test('the old CMS slugs /home and /line-chart open the same pages', async ({ page }) => {
   const errors = collectErrors(page)
 
   await page.goto('/line-chart?_editor=1')

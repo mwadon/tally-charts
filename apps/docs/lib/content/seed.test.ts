@@ -1,6 +1,7 @@
 // @vitest-environment node
 import path from 'node:path'
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
+import { cmsSlug, legacyCmsSlug } from './cms-slug'
 import { createGlokkiSource } from './glokki'
 import { loadNavigationConfig, type NavigationConfig } from './navigation-config'
 import {
@@ -159,9 +160,15 @@ class FakeCms implements SeedClient {
     return this.touch(page)
   }
 
-  async updatePage(args: { pageId: string; expectedUpdatedAt: string; title: string }) {
+  async updatePage(args: {
+    pageId: string
+    expectedUpdatedAt: string
+    title?: string
+    slug?: string
+  }) {
     const page = this.edit(args.pageId, args.expectedUpdatedAt, 'updatePage')
-    page.title = args.title
+    if (args.title !== undefined) page.title = args.title
+    if (args.slug !== undefined) page.slug = args.slug
     return this.touch(page)
   }
 
@@ -229,14 +236,15 @@ describe('the first run', () => {
 
     expect(fixtures.length).toBeGreaterThan(0)
     expect(plan.filter((a) => a.kind === 'create')).toHaveLength(fixtures.length)
-    expect(cms.navigation.sort()).toEqual(fixtures.map((f) => `/${f.slug}`).sort())
-    expect(cms.navigation).toContain('/home')
+    expect(cms.navigation.sort()).toEqual(fixtures.map((f) => cmsSlug(f.slug)).sort())
+    expect(cms.navigation).toContain('/')
+    expect(cms.navigation).toContain('/docs/line-chart')
   })
 
   test('writes the title, the seo and the blocks of a fixture, in order', async () => {
     const cms = new FakeCms()
     await run(cms)
-    const page = stored(cms, '/getting-started')
+    const page = stored(cms, '/docs/getting-started')
     const fixture = fixtures.find((f) => f.slug === 'getting-started') as DeliveryPage
 
     expect(page.title).toBe(fixture.title)
@@ -269,8 +277,8 @@ describe('--dry-run', () => {
 
     expect(cms.writes()).toEqual([])
     expect(cms.pages.size).toBe(0)
-    expect(text).toContain('create  /getting-started')
-    expect(text).toContain('create  /home')
+    expect(text).toContain('create  /docs/getting-started')
+    expect(text).toContain('create  /\n')
     expect(text).toContain(`seed: ${fixtures.length} create, 0 update,`)
   })
 
@@ -304,10 +312,10 @@ describe('--dry-run', () => {
     const plan = await run(cms, changed('theming', change), { dryRun: true })
 
     expect(cms.writes()).toEqual([])
-    expect(plan.filter((a) => a.kind === 'update').map((a) => a.slug)).toEqual(['/theming'])
-    expect(where(plan, '/theming')?.reasons).toEqual([reason])
-    expect(formatPlan(plan)).toContain(`update  /theming (${reason})`)
-    expect(formatPlan(plan)).toContain('skip    /home (unchanged)')
+    expect(plan.filter((a) => a.kind === 'update').map((a) => a.slug)).toEqual(['/docs/theming'])
+    expect(where(plan, '/docs/theming')?.reasons).toEqual([reason])
+    expect(formatPlan(plan)).toContain(`update  /docs/theming (${reason})`)
+    expect(formatPlan(plan)).toContain('skip    / (unchanged)')
   })
 })
 
@@ -329,24 +337,24 @@ describe('pages that are not fixtures', () => {
       kind: 'skip',
       reasons: ['not in fixtures'],
     })
-    expect(where(plan, `/${withoutFixture.slug}`)).toMatchObject({
+    expect(where(plan, `/docs/${withoutFixture.slug}`)).toMatchObject({
       kind: 'skip',
       reasons: ['no fixture'],
     })
     expect(formatPlan(plan)).toContain('skip    /written-in-the-cms (not in fixtures)')
-    expect(formatPlan(plan)).toContain(`skip    /${withoutFixture.slug} (no fixture)`)
+    expect(formatPlan(plan)).toContain(`skip    /docs/${withoutFixture.slug} (no fixture)`)
     expect([...cms.pages.values()].some((p) => p.slug === '/written-in-the-cms')).toBe(true)
     expect(cms.calls).not.toContain('removeBlock')
   })
 
   test('a navigation slug that is a CMS page without a fixture is listed once, as "no fixture"', async () => {
     const cms = new FakeCms()
-    cms.seed('/not-a-fixture')
+    cms.seed('/docs/not-a-fixture')
 
     const plan = await run(cms, fixtures, { dryRun: true, navigation: extended() })
 
-    expect(plan.filter((a) => a.slug === '/not-a-fixture')).toHaveLength(1)
-    expect(where(plan, '/not-a-fixture')?.reasons).toEqual(['no fixture'])
+    expect(plan.filter((a) => a.slug === '/docs/not-a-fixture')).toHaveLength(1)
+    expect(where(plan, '/docs/not-a-fixture')?.reasons).toEqual(['no fixture'])
   })
 })
 
@@ -369,10 +377,10 @@ describe('a changed tree', () => {
 
     const plan = await run(cms, pages)
 
-    expect(where(plan, '/thresholds')).toMatchObject({ kind: 'update', reasons: ['blocks'] })
+    expect(where(plan, '/docs/thresholds')).toMatchObject({ kind: 'update', reasons: ['blocks'] })
     expect(cms.calls).toContain('removeBlock')
     expect(cms.calls).toContain('addBlock')
-    expect(stored(cms, '/thresholds').status).toBe('published')
+    expect(stored(cms, '/docs/thresholds').status).toBe('published')
 
     cms.calls.length = 0
     const next = await run(cms, pages)
@@ -408,11 +416,11 @@ describe('what is gone from a fixture', () => {
 
     const plan = await run(cms, pages)
 
-    expect(where(plan, '/theming')).toMatchObject({ kind: 'update', reasons: ['blocks'] })
+    expect(where(plan, '/docs/theming')).toMatchObject({ kind: 'update', reasons: ['blocks'] })
     expect(cms.calls).toContain('removeBlock')
     const anchors = (nodes: { props: object }[]) => nodes.filter((n) => 'anchor' in n.props).length
     const theming = defined(pages.find((p) => p.slug === 'theming'))
-    expect(anchors(stored(cms, '/theming').nodes)).toBe(anchors(theming.componentTree))
+    expect(anchors(stored(cms, '/docs/theming').nodes)).toBe(anchors(theming.componentTree))
     expect(anchors(theming.componentTree)).toBeGreaterThan(0)
 
     cms.calls.length = 0
@@ -430,8 +438,8 @@ describe('what is gone from a fixture', () => {
 
     const plan = await run(cms, pages)
 
-    expect(where(plan, '/theming')).toMatchObject({ kind: 'update', reasons: ['seo'] })
-    expect(stored(cms, '/theming').seo).toEqual({
+    expect(where(plan, '/docs/theming')).toMatchObject({ kind: 'update', reasons: ['seo'] })
+    expect(stored(cms, '/docs/theming').seo).toEqual({
       metaTitle: fixtures.find((f) => f.slug === 'theming')?.seo.metaTitle,
     })
 
@@ -443,21 +451,21 @@ describe('what is gone from a fixture', () => {
   test('a default changed in the CMS is patched back without rebuilding the tree', async () => {
     const cms = new FakeCms()
     await run(cms)
-    defined(stored(cms, '/theming').nodes[0]).props.fromDefaults = false
+    defined(stored(cms, '/docs/theming').nodes[0]).props.fromDefaults = false
     cms.calls.length = 0
 
     const plan = await run(cms)
 
-    expect(where(plan, '/theming')).toMatchObject({ kind: 'update', reasons: ['blocks'] })
+    expect(where(plan, '/docs/theming')).toMatchObject({ kind: 'update', reasons: ['blocks'] })
     expect(cms.writes()).toEqual(['updateBlockProps', 'publishPage'])
-    expect(defined(stored(cms, '/theming').nodes[0]).props.fromDefaults).toBe(true)
+    expect(defined(stored(cms, '/docs/theming').nodes[0]).props.fromDefaults).toBe(true)
   })
 })
 
 describe('locales', () => {
   test('a page of another locale with the same slug is neither read as the fixture nor touched', async () => {
     const cms = new FakeCms()
-    cms.seed('/home', {
+    cms.seed('/', {
       locale: 'pl',
       title: 'Start',
       nodes: [{ id: 'x', type: 'prose', props: {} }],
@@ -466,14 +474,85 @@ describe('locales', () => {
 
     const plan = await run(cms)
 
-    expect(plan.filter((a) => a.slug === '/home').map((a) => [a.kind, a.locale])).toEqual([
+    expect(plan.filter((a) => a.slug === '/').map((a) => [a.kind, a.locale])).toEqual([
       ['create', undefined],
       ['skip', 'pl'],
     ])
-    expect(formatPlan(plan)).toContain('skip    /home [pl] (not in fixtures)')
+    expect(formatPlan(plan)).toContain('skip    / [pl] (not in fixtures)')
     expect(pl).toMatchObject({ title: 'Start', status: 'published', updatedAt: 1 })
-    expect(stored(cms, '/home')).toBeDefined()
+    expect(stored(cms, '/')).toBeDefined()
     expect(cms.pages.size).toBe(fixtures.length + 1)
+  })
+})
+
+describe('a tenant seeded under the old slugs (/home, /line-chart)', () => {
+  /** A seeded CMS with every page moved back to the slug the seed used before. */
+  async function seededTheOldWay() {
+    const cms = new FakeCms()
+    await run(cms)
+    for (const page of cms.pages.values()) {
+      const fixture = defined(fixtures.find((f) => cmsSlug(f.slug) === page.slug))
+      page.slug = legacyCmsSlug(fixture.slug)
+    }
+    cms.calls.length = 0
+    return cms
+  }
+
+  test('every page is moved to its site path with one call and a publish, and keeps its id', async () => {
+    const cms = await seededTheOldWay()
+    const ids = new Map([...cms.pages.values()].map((page) => [page.title, page.id]))
+
+    const plan = await run(cms)
+
+    expect(plan.filter((a) => a.kind === 'update')).toHaveLength(fixtures.length)
+    expect(plan.every((a) => a.kind !== 'update' || a.reasons.join() === 'slug')).toBe(true)
+    expect(plan.some((a) => a.kind === 'create' || a.reasons.includes('not in fixtures'))).toBe(
+      false,
+    )
+    expect(formatPlan(plan)).toContain('update  /docs/line-chart (slug)')
+    expect(formatPlan(plan)).toContain('update  / (slug)')
+    expect(new Set(cms.writes())).toEqual(new Set(['updatePage', 'publishPage']))
+    expect(cms.pages.size).toBe(fixtures.length)
+    expect(cms.navigation.sort()).toEqual(fixtures.map((f) => cmsSlug(f.slug)).sort())
+    for (const page of cms.pages.values()) expect(page.id).toBe(ids.get(page.title))
+
+    cms.calls.length = 0
+    expect((await run(cms)).every((a) => a.kind === 'skip')).toBe(true)
+    expect(cms.writes()).toEqual([])
+  })
+
+  test('--dry-run lists the moves and writes nothing', async () => {
+    const cms = await seededTheOldWay()
+
+    const plan = await run(cms, fixtures, { dryRun: true })
+
+    expect(where(plan, '/docs/theming')).toMatchObject({ kind: 'update', reasons: ['slug'] })
+    expect(cms.writes()).toEqual([])
+    expect(stored(cms, '/theming')).toBeDefined()
+  })
+
+  test('a page that is also changed is moved and updated in one go', async () => {
+    const cms = await seededTheOldWay()
+    stored(cms, '/theming').title = 'Old title'
+
+    const plan = await run(cms)
+
+    expect(where(plan, '/docs/theming')?.reasons).toEqual(['slug', 'title'])
+    expect(stored(cms, '/docs/theming').title).toBe(
+      fixtures.find((f) => f.slug === 'theming')?.title,
+    )
+  })
+
+  test('with a page under both slugs the current one is the page, the old one is left alone', async () => {
+    const cms = new FakeCms()
+    await run(cms)
+    cms.seed('/home')
+
+    const plan = await run(cms)
+
+    expect(where(plan, '/')).toMatchObject({ kind: 'skip', reasons: ['unchanged'] })
+    expect(where(plan, '/home')).toMatchObject({ kind: 'skip', reasons: ['not in fixtures'] })
+    expect(stored(cms, '/home')).toBeDefined()
   })
 })
 
@@ -508,8 +587,10 @@ describe('the CMS as a content source', () => {
         return json({ data, meta: { total: data.length, limit: 100, offset: 0 } })
       }
       const bySlug = '/api/v1/delivery/pages/by-slug'
-      if (pathname.startsWith(`${bySlug}/`)) {
-        const page = published().find((p) => p.slug === pathname.slice(bySlug.length))
+      if (pathname === bySlug || pathname.startsWith(`${bySlug}/`)) {
+        // The SDK asks for the page at `/` with no path after `by-slug`.
+        const slug = pathname.slice(bySlug.length) || '/'
+        const page = published().find((p) => p.slug === slug)
         if (!page) return json({ error: { code: 'NOT_FOUND', message: 'No such page' } }, 404)
         return json({
           data: {
@@ -562,13 +643,16 @@ describe('a page with unpublished changes', () => {
   test('is updated with a publish and nothing else', async () => {
     const cms = new FakeCms()
     await run(cms)
-    const page = stored(cms, '/palettes')
+    const page = stored(cms, '/docs/palettes')
     page.status = 'draft'
     cms.calls.length = 0
 
     const plan = await run(cms)
 
-    expect(where(plan, '/palettes')).toMatchObject({ kind: 'update', reasons: ['unpublished'] })
+    expect(where(plan, '/docs/palettes')).toMatchObject({
+      kind: 'update',
+      reasons: ['unpublished'],
+    })
     expect(cms.writes()).toEqual(['publishPage'])
     expect(page.status).toBe('published')
   })

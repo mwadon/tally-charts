@@ -180,12 +180,15 @@ export interface CtaViewProps {
   heading: string
   text?: string | undefined
   command?: string | undefined
-  action?: { label: string; href: string } | undefined
+  /** The button shows only with both the label and the href. */
+  actionLabel?: string | undefined
+  actionHref?: string | undefined
 }
 
 /** The closing band of the home page: one sentence, the install command and one button. */
-export function CtaView({ heading, text, command, action }: CtaViewProps) {
+export function CtaView({ heading, text, command, actionLabel, actionHref }: CtaViewProps) {
   const headingId = useId()
+  const action = actionLabel && actionHref ? { label: actionLabel, href: actionHref } : undefined
   return (
     <section className="home-section cta" aria-labelledby={headingId}>
       <h2 id={headingId}>{heading}</h2>

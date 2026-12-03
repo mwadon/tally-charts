@@ -68,11 +68,13 @@ const expectedNavigation: Navigation = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
-/** A fake delivery API serving `page` and one list item. */
+/** A fake delivery API serving `page` and one list item, stored the way the seed stores them. */
 function deliveryApi(total = 1) {
   return vi.fn(async (input: string | URL | Request, _init?: RequestInit) => {
     const url = new URL(String(input))
-    if (url.pathname === '/api/v1/delivery/pages/by-slug/line-chart') return json({ data: page })
+    if (url.pathname === '/api/v1/delivery/pages/by-slug/docs/line-chart') {
+      return json({ data: { ...page, slug: '/docs/line-chart' } })
+    }
     if (url.pathname.startsWith('/api/v1/delivery/pages/by-slug/')) {
       return json({ error: { code: 'NOT_FOUND', message: 'No such page' } }, 404)
     }
@@ -82,12 +84,12 @@ function deliveryApi(total = 1) {
       const count = Math.min(limit, total - offset)
       const data = Array.from({ length: count }, (_, i) => ({
         ...listItem,
-        slug: total === 1 ? 'line-chart' : `page-${offset + i}`,
+        slug: total === 1 ? '/docs/line-chart' : `/docs/page-${offset + i}`,
       }))
       return json({ data, meta: { total, limit, offset } })
     }
     if (url.pathname === '/api/v1/delivery/navigation') {
-      return json({ data: [{ slug: 'line-chart', title: 'LineChart', locale: 'en' }] })
+      return json({ data: [{ slug: '/docs/line-chart', title: 'LineChart', locale: 'en' }] })
     }
     return json({ error: { code: 'NOT_FOUND', message: url.pathname } }, 404)
   })
@@ -189,7 +191,7 @@ describe('glokki', () => {
     await create().getPage('line-chart')
 
     const [url, init] = fetchMock.mock.calls[0] ?? []
-    expect(String(url)).toBe('https://cms.test/api/v1/delivery/pages/by-slug/line-chart')
+    expect(String(url)).toBe('https://cms.test/api/v1/delivery/pages/by-slug/docs/line-chart')
     const headers = init?.headers as Record<string, string>
     expect(headers.Authorization).toBe('Bearer key-1')
     expect(headers['X-Tenant-Slug']).toBe('acme')
@@ -252,12 +254,12 @@ describe('glokki', () => {
   })
 
   test('listPages leaves out slugs that getPage would refuse, and still pages by what it received', async () => {
-    const bad = ['docs/nested', 'With Space', '../admin', '', 'UPPER', 'a_b']
+    const bad = ['docs/a/nested', 'docs/home', 'With Space', '../admin', 'UPPER', 'a_b']
     const slugsOf = (offset: number, count: number) =>
       Array.from({ length: count }, (_, i) => {
         const n = offset + i
         // The first rows of the first page are the bad ones, each with a leading slash as stored.
-        return `/${n < bad.length ? bad[n] : `page-${n}`}`
+        return `/${n < bad.length ? bad[n] : `docs/page-${n}`}`
       })
     const api = vi.fn(async (input: string | URL | Request) => {
       const url = new URL(String(input))
@@ -305,7 +307,7 @@ describe('glokki', () => {
     await source.getPage('line-chart')
 
     const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
-    expect(url.pathname).toBe('/api/v1/delivery/pages/by-slug/line-chart')
+    expect(url.pathname).toBe('/api/v1/delivery/pages/by-slug/docs/line-chart')
     expect(url.searchParams.get('preview')).toBe('true')
     expect(url.searchParams.get('token')).toBe('draft-token')
   })
@@ -341,7 +343,7 @@ describe('glokki', () => {
 })
 
 describe('glokki delivery slugs', () => {
-  // The delivery API answers with the slug as stored: a leading `/`.
+  // A tenant seeded before the pages moved under their site paths: `/line-chart`, `/home`.
   const slashed = () =>
     vi.fn(async (input: string | URL | Request) => {
       const { pathname } = new URL(String(input))
@@ -365,12 +367,51 @@ describe('glokki delivery slugs', () => {
       navigationConfig: async () => navigationConfig,
     })
 
-  test('getPage, listPages and getNavigation hand out the slug without the slash', async () => {
+  test('a page still stored under its old slug is read, listed and available', async () => {
     vi.stubGlobal('fetch', slashed())
 
     expect(await source().getPage('line-chart')).toEqual(page)
     expect(await source().listPages()).toEqual([listItem])
     expect(await source().getNavigation()).toEqual(expectedNavigation)
+  })
+
+  test('the old slug is asked for only after the current one is not found', async () => {
+    const api = slashed()
+    vi.stubGlobal('fetch', api)
+
+    await source().getPage('line-chart')
+
+    expect(api.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
+      '/api/v1/delivery/pages/by-slug/docs/line-chart',
+      '/api/v1/delivery/pages/by-slug/line-chart',
+    ])
+  })
+
+  test('the home page is the page at `/`, and a page in both forms is listed once', async () => {
+    const home = { ...page, title: 'Home' }
+    const api = vi.fn(async (input: string | URL | Request) => {
+      const { pathname } = new URL(String(input))
+      if (pathname === '/api/v1/delivery/pages/by-slug') {
+        return json({ data: { ...home, slug: '/' } })
+      }
+      if (pathname === '/api/v1/delivery/pages') {
+        const data = [
+          { ...listItem, slug: '/home', title: 'Old home' },
+          { ...listItem, slug: '/', title: 'Home' },
+          { ...listItem, slug: '/docs/line-chart' },
+          { ...listItem, slug: '/line-chart', title: 'Old LineChart' },
+        ]
+        return json({ data, meta: { total: data.length, limit: 100, offset: 0 } })
+      }
+      return json({ error: { code: 'NOT_FOUND', message: pathname } }, 404)
+    })
+    vi.stubGlobal('fetch', api)
+
+    expect(await source().getPage('home')).toEqual({ ...home, slug: 'home' })
+    expect((await source().listPages()).map((p) => [p.slug, p.title])).toEqual([
+      ['home', 'Home'],
+      ['line-chart', 'LineChart'],
+    ])
   })
 })
 

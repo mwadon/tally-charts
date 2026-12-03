@@ -1,8 +1,9 @@
+import { cmsSlug, legacyCmsSlug } from './cms-slug'
 import { createFixtureSource } from './fixtures'
 import type { NavigationConfig } from './navigation-config'
 import type { DeliveryPage } from './types'
 
-/** A page as the CMS lists it. `slug` starts with `/`. */
+/** A page as the CMS lists it. `slug` starts with `/` (`/`, `/docs/line-chart`). */
 export interface RemotePage {
   id: string
   slug: string
@@ -58,7 +59,13 @@ export interface SeedClient {
     propsPatch: Record<string, unknown>
   }): Promise<Written>
   removeBlock(args: { pageId: string; expectedUpdatedAt: string; nodeId: string }): Promise<Written>
-  updatePage(args: { pageId: string; expectedUpdatedAt: string; title: string }): Promise<Written>
+  /** Renames the page, moves it to another slug, or both. */
+  updatePage(args: {
+    pageId: string
+    expectedUpdatedAt: string
+    title?: string
+    slug?: string
+  }): Promise<Written>
   updateSeo(args: {
     pageId: string
     expectedUpdatedAt: string
@@ -71,13 +78,13 @@ export interface SeedClient {
 export type SeedKind = 'create' | 'update' | 'skip'
 
 export interface SeedAction {
-  /** The slug in the CMS: `/` + the slug of the fixture (`home` is `/home`). */
+  /** The slug in the CMS, the path of the page on the site: `/` for `home`, else `/docs/<slug>`. */
   slug: string
   /** Only for a CMS page of another locale than the fixture with the same slug. */
   locale?: string
   kind: SeedKind
   /**
-   * `update`: what differs (`title`, `seo`, `blocks`, `unpublished`). `skip`: why (`unchanged`,
+   * `update`: what differs (`slug`, `title`, `seo`, `blocks`, `unpublished`). `skip`: why (`unchanged`,
    * `no fixture`, `not in fixtures`). Empty for `create`.
    */
   reasons: string[]
@@ -100,7 +107,7 @@ export interface RemoteState {
   defaults: ReadonlyMap<string, Record<string, unknown>>
 }
 
-export const cmsSlug = (fixtureSlug: string) => `/${fixtureSlug}`
+export { cmsSlug }
 
 /** A page is its slug and its locale: `search_pages` lists every locale. */
 export const remoteKey = (slug: string, locale: string) => `${locale}\n${slug}`
@@ -119,8 +126,12 @@ export async function readRemote(
   fixtures: readonly DeliveryPage[],
 ): Promise<RemoteState> {
   const pages = await client.listPages()
+  // Also the page a tenant seeded before holds under the old slug (`/line-chart`): it is moved.
   const wanted = new Set(
-    fixtures.map((fixture) => remoteKey(cmsSlug(fixture.slug), fixture.locale)),
+    fixtures.flatMap((fixture) => [
+      remoteKey(cmsSlug(fixture.slug), fixture.locale),
+      remoteKey(legacyCmsSlug(fixture.slug), fixture.locale),
+    ]),
   )
   const details = new Map<string, RemoteDetail>()
   for (const page of pages) {
@@ -130,12 +141,23 @@ export async function readRemote(
 
   const defaults = new Map<string, Record<string, unknown>>()
   for (const fixture of fixtures) {
-    if (!details.has(remoteKey(cmsSlug(fixture.slug), fixture.locale))) continue
+    if (!remoteOf(details, fixture)) continue
     for (const { type } of fixture.componentTree) {
       if (!defaults.has(type)) defaults.set(type, await client.getBlockDefaults(type))
     }
   }
   return { pages, details, defaults }
+}
+
+/**
+ * The page of the CMS that holds `fixture`: the one under its slug, else the one a tenant seeded
+ * before holds under the old slug (`/line-chart`, `/home`), which the seed moves.
+ */
+function remoteOf(details: ReadonlyMap<string, RemoteDetail>, fixture: DeliveryPage) {
+  return (
+    details.get(remoteKey(cmsSlug(fixture.slug), fixture.locale)) ??
+    details.get(remoteKey(legacyCmsSlug(fixture.slug), fixture.locale))
+  )
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -241,12 +263,18 @@ export function planSeed(
     const slug = cmsSlug(fixture.slug)
     planned.add(remoteKey(slug, fixture.locale))
     slugs.add(slug)
-    const detail = remote.details.get(remoteKey(slug, fixture.locale))
+    const detail = remoteOf(remote.details, fixture)
     if (!detail) {
       actions.push({ slug, kind: 'create', reasons: [], fixture })
       continue
     }
     const { reasons, patches } = differences(fixture, detail, remote.defaults)
+    if (detail.slug !== slug) {
+      // The page is under its old slug: this action moves it, so it is not "not in fixtures".
+      planned.add(remoteKey(detail.slug, detail.locale))
+      if (reasons.length === 1 && reasons[0] === 'unpublished') reasons.pop()
+      reasons.unshift('slug')
+    }
     actions.push(
       reasons.length > 0
         ? { slug, kind: 'update', reasons, fixture, remote: detail, patches }
@@ -290,7 +318,8 @@ export function formatPlan(plan: readonly SeedAction[]): string {
 
 /**
  * Writes what `reasons` names, in this order: the tree (patched with `patches`, or removed and
- * added again when that is `null`), the title, the seo. Each write feeds its token to the next.
+ * added again when that is `null`), the title and the slug (one call), the seo. Each write feeds
+ * its token to the next.
  */
 async function writeContent(
   client: SeedClient,
@@ -334,9 +363,14 @@ async function writeContent(
       }
     }
   }
-  if (reasons.has('title')) {
+  if (reasons.has('title') || reasons.has('slug')) {
     updatedAt = (
-      await client.updatePage({ pageId, expectedUpdatedAt: updatedAt, title: fixture.title })
+      await client.updatePage({
+        pageId,
+        expectedUpdatedAt: updatedAt,
+        ...(reasons.has('title') ? { title: fixture.title } : {}),
+        ...(reasons.has('slug') ? { slug: cmsSlug(fixture.slug) } : {}),
+      })
     ).updatedAt
   }
   if (reasons.has('seo')) {

@@ -15,8 +15,8 @@ const config: NextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders() }]
   },
-  // The glokki visual editor opens a page with `?_editor=1`, by the slug the CMS knows (`/home`,
-  // `/line-chart`) or by the path of the site. Those requests go to the dynamic `/_cms` route,
+  // The glokki visual editor opens a page with `?_editor=1`, by the slug the CMS knows, which is the
+  // path of the site (`/`, `/docs/line-chart`; the old `/home`, `/line-chart` work too). Those requests go to the dynamic `/_cms` route,
   // which mounts the editor whether or not the page exists yet, so the public pages stay static
   // and never read the query. The browser URL is unchanged.
   async rewrites() {
