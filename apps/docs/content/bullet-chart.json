@@ -110,7 +110,7 @@
       "id": "n12",
       "type": "prose",
       "props": {
-        "markdown": "Every row has its own scale. It starts at `min` (default 0) and ends at `max`; without `max` it ends at the last number of `ranges`, or, for a row without ranges, at 1.1 times the largest of the value, the target and the forecast, so the bar and the tick do not touch the end (a row with none of them is one unit wide). Without `max`, the scale grows to a value, target or forecast that lies beyond that end, and the last band stretches to it. With an explicit `min` or `max`, a figure outside them is drawn at the edge, with a warning in development. `min` and `max` are accessors, so they can differ per row."
+        "markdown": "Every row has its own scale. It starts at `min` (default 0) and ends at `max`; without `max` it ends at the last number of `ranges`, or, for a row without valid ranges (drawn as a track), at 1.1 times the largest of the value, the target and the forecast, so the bar and the tick do not touch the end (a row with none of them is one unit wide). Without `max`, the scale grows to a value, target or forecast that lies beyond that end, and the last band stretches to it. With an explicit `min` or `max`, a figure outside them is drawn at the edge, with a warning in development. `min` and `max` are accessors, so they can differ per row."
       }
     },
     {
@@ -338,7 +338,7 @@
       "id": "n41",
       "type": "prose",
       "props": {
-        "markdown": "Screen readers get the chart title and description, then an announcement for each row the keyboard moves to, such as “1 of 4, Gross margin, 36%, target 32%, +4 pts, Good” or “4 of 4, Revenue, full year, $1.52M, target $2M, forecast $1.84M, −$160K, Good”: the position, the label, the value, the target, the forecast, the signed difference and the band name. Met and missed are never shown by colour alone: the sign of the difference and the band name say the same. A visually hidden data table follows the chart, one row per data row: the label, the value, the target, the forecast, the difference and the band, with the target, forecast and band columns only when some row has them."
+        "markdown": "Screen readers get the chart title and description, then an announcement for each row the keyboard moves to, such as “1 of 4, Gross margin, 36%, target 32%, +4 pts, Good” or “4 of 4, Revenue, full year, $1.52M, target $2M, forecast $1.84M, −$160K, Good”: the position, the label, the value, the target, the forecast, the signed difference and the band name. Met and missed are never shown by colour alone: the result and the target are both written as text, and the difference carries a sign, read with `good` (above the target is good news with `'up'` and bad news with `'down'`). The band name carries the grade (“Poor”, “Fair”, “Good”), not whether the target is met. A visually hidden data table follows the chart, one row per data row: the label, the value, the target, the forecast, the difference and the band, with the target, forecast and band columns only when some row has them."
       }
     },
     {

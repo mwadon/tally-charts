@@ -181,8 +181,9 @@ tick labels along the bands, a shared axis, per-row tones, a custom band colour.
   a forecast is not finished, so its bar and hatch stay accent; the artboard's fourth row.)
 - Text tone of the result and the difference: the `loss` text tone when missed, ink otherwise.
   There is no `gain` tone: meeting a target is the normal state.
-- The status is never colour alone: the difference carries a sign and the accessible text and
-  the data table say "met" or "missed" through the difference and the band name.
+- The status is never colour alone: the result and the target are both shown as text, and the
+  difference carries a sign (read with `good`). The band name carries the grade, not the
+  status: a met row and a missed row can both be "Fair". (Corrected during implementation.)
 - A row without a target has an accent bar, ink texts, no tick and no difference.
 
 ### Texts
