@@ -1,5 +1,6 @@
 import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
+import { blockMarkdown, calloutMarkdown } from './block-markdown'
 import { Markdown } from './markdown'
 
 export const calloutSchema = z.object({
@@ -30,5 +31,6 @@ export const calloutBlock = defineBlock({
   description: 'A highlighted note: info, warning or tip.',
   defaultProps: { tone: 'info', markdown: 'Something worth noticing.' },
   propsSchema: calloutSchema,
+  markdown: blockMarkdown(calloutSchema, calloutMarkdown),
   component: Callout,
 })

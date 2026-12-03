@@ -1,5 +1,6 @@
 import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
+import { blockMarkdown, ctaMarkdown } from './block-markdown'
 import { CtaView } from './home-views'
 
 export const ctaSchema = z.object({
@@ -26,5 +27,6 @@ export const ctaBlock = defineBlock({
     actionHref: '/docs/getting-started',
   },
   propsSchema: ctaSchema,
+  markdown: blockMarkdown(ctaSchema, ctaMarkdown),
   component: CtaView,
 })

@@ -1,5 +1,6 @@
 import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
+import { blockMarkdown, chartIndexMarkdown } from './block-markdown'
 import { thumbNames } from './chart-thumbs'
 import { ChartIndexView } from './home-views'
 
@@ -39,5 +40,6 @@ export const chartIndexBlock = defineBlock({
     ],
   },
   propsSchema: chartIndexSchema,
+  markdown: blockMarkdown(chartIndexSchema, chartIndexMarkdown),
   component: ChartIndexView,
 })

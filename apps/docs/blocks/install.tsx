@@ -1,5 +1,6 @@
 import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
+import { blockMarkdown, installMarkdown } from './block-markdown'
 import { CodeBlock } from './code-block'
 import { InstallView } from './home-views'
 
@@ -27,5 +28,6 @@ export const installBlock = defineBlock({
   description: 'A heading and an install command with a copy button.',
   defaultProps: { heading: 'Install', command: DEFAULT_COMMAND },
   propsSchema: installSchema,
+  markdown: blockMarkdown(installSchema, installMarkdown),
   component: Install,
 })

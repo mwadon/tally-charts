@@ -1,5 +1,6 @@
 import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
+import { blockMarkdown, heroMarkdown } from './block-markdown'
 import { exampleIds } from './chart-example'
 import { CodeBlock } from './code-block'
 import { HeroView } from './home-views'
@@ -57,5 +58,6 @@ export const heroBlock = defineBlock({
     exampleId: 'bar-chart/margin-by-week',
   },
   propsSchema: heroSchema,
+  markdown: blockMarkdown(heroSchema, heroMarkdown),
   component: Hero,
 })

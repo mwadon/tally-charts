@@ -4,6 +4,7 @@ import { ChartExample } from '../app/_components/chart-example'
 import { LazyMount } from '../app/_components/lazy-mount'
 import { type ExampleId, examples } from '../examples.generated'
 import { blockError } from './block-error'
+import { blockMarkdown, chartExampleMarkdown } from './block-markdown'
 import { CodeBlock } from './code-block'
 
 /** The ids of the example registry, for the editor's dropdown and for the schema. */
@@ -111,5 +112,6 @@ export const chartExampleBlock = defineBlock({
   description: 'A live example from the repo with its source and a Preview / Code toggle.',
   defaultProps: { exampleId: 'line-chart/revenue-forecast', defaultView: 'preview' },
   propsSchema: chartExampleSchema,
+  markdown: blockMarkdown(chartExampleSchema, chartExampleMarkdown),
   component: ChartExampleBlock,
 })

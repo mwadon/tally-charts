@@ -1,5 +1,6 @@
 import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
+import { blockMarkdown, featureGridMarkdown } from './block-markdown'
 import { FeatureGrid } from './home-views'
 
 export const featureGridSchema = z.object({
@@ -32,5 +33,6 @@ export const featureGridBlock = defineBlock({
     ],
   },
   propsSchema: featureGridSchema,
+  markdown: blockMarkdown(featureGridSchema, featureGridMarkdown),
   component: FeatureGrid,
 })

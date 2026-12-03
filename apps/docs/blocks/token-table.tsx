@@ -1,6 +1,7 @@
 import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
 import { TOKEN_GROUPS, TOKENS } from '../tokens.generated'
+import { blockMarkdown, tokenTableMarkdown } from './block-markdown'
 import { TableRegion } from './table-region'
 
 export const tokenTableSchema = z.object({
@@ -65,5 +66,6 @@ export const tokenTableBlock = defineBlock({
   description: 'The --ch-* design tokens with their light and dark values.',
   defaultProps: {},
   propsSchema: tokenTableSchema,
+  markdown: blockMarkdown(tokenTableSchema, tokenTableMarkdown),
   component: TokenTable,
 })

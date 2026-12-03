@@ -1,6 +1,7 @@
 import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
 import type { TocItem } from '../app/_components/toc'
+import { blockMarkdown, headingMarkdown } from './block-markdown'
 
 export const headingSchema = z.object({
   text: z.string().min(1),
@@ -69,5 +70,6 @@ export const headingBlock = defineBlock({
   description: 'A section heading with an anchor link. Feeds the table of contents.',
   defaultProps: { text: 'Section title', level: '2' },
   propsSchema: headingSchema,
+  markdown: blockMarkdown(headingSchema, headingMarkdown),
   component: Heading,
 })

@@ -1,6 +1,7 @@
 import { defineBlock } from '@glokki-cms/sdk'
 import { Fragment } from 'react'
 import { z } from 'zod'
+import { blockMarkdown, codeBlockMarkdown } from './block-markdown'
 import { CopyButton } from './copy-button'
 import { type CodeLang, codeLangs, highlight, type ThemedToken } from './highlight'
 
@@ -77,5 +78,6 @@ export const codeBlockBlock = defineBlock({
   description: 'Syntax-highlighted code with a copy button.',
   defaultProps: { code: "console.log('hello')", lang: 'ts' },
   propsSchema: codeBlockSchema,
+  markdown: blockMarkdown(codeBlockSchema, codeBlockMarkdown),
   component: CodeBlock,
 })

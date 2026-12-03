@@ -2,6 +2,7 @@ import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
 import { formatContrast } from '../lib/contrast'
 import { PALETTES, type PaletteTone } from '../tokens.generated'
+import { blockMarkdown, paletteSwatchesMarkdown } from './block-markdown'
 
 export const paletteSwatchesSchema = z.object({
   palette: z.enum(['default', 'vivid']),
@@ -64,5 +65,6 @@ export const paletteSwatchesBlock = defineBlock({
   description: 'The tone colors of a palette with their contrast to the surface.',
   defaultProps: { palette: 'default' },
   propsSchema: paletteSwatchesSchema,
+  markdown: blockMarkdown(paletteSwatchesSchema, paletteSwatchesMarkdown),
   component: PaletteSwatches,
 })

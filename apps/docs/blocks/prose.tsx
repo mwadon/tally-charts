@@ -1,5 +1,6 @@
 import { defineBlock } from '@glokki-cms/sdk'
 import { z } from 'zod'
+import { blockMarkdown, proseMarkdown } from './block-markdown'
 import { Markdown } from './markdown'
 
 export const proseSchema = z.object({
@@ -24,5 +25,6 @@ export const proseBlock = defineBlock({
   description: 'Markdown text (GFM). Raw HTML is ignored.',
   defaultProps: { markdown: 'Write some **markdown** here.' },
   propsSchema: proseSchema,
+  markdown: blockMarkdown(proseSchema, proseMarkdown),
   component: Prose,
 })
