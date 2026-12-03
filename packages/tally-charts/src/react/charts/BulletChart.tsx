@@ -1,13 +1,12 @@
 import { type CSSProperties, useMemo } from 'react'
 import { resolveAccessor } from '../../core/accessor'
 import type { FormatSpec } from '../../core/format'
-import { CHAR_WIDTH } from '../../core/text'
 import type { Accessor, Id, Tone } from '../../core/types'
 import { createWarner, DEV } from '../../core/warn'
 import { paintFor } from '../../theme/patterns'
 import { type ChartName, FittedChart } from '../Chart'
 import { useFormat, useMessages } from '../ChartsProvider'
-import { type Margin, useChartContext } from '../context'
+import { useChartContext } from '../context'
 import type { DataTableSpec } from '../DataTable'
 import { Bars } from '../marks/Bars'
 import { RowLabels } from '../marks/RowLabels'
@@ -25,6 +24,7 @@ import {
 import { Tooltip } from '../overlays/Tooltip'
 import type { TooltipSegment } from '../types'
 import { type BulletGeometry, type BulletLevel, bulletGeometry } from './bullet-geometry'
+import { labelRoom, rowFit, STACK_TEXT_SHIFT, stackedTextSpace, valueSpace } from './row-layout'
 import {
   type ChartPassThroughProps,
   type ChartTooltip,
@@ -130,13 +130,6 @@ export interface BulletRow<D> {
   rangeName: string
 }
 
-/** Narrowest plot, in px, before 'auto' stacks the rows. */
-const MIN_PLOT = 120
-/** Stacked rows: room above the bands for the first text line, and for the second, in px. */
-const STACK_TEXT = 26
-const STACK_SUBTEXT = 18
-/** Stacked rows: space between text columns, in px. */
-const TEXT_GAP = 12
 /** Stacked rows: extra drop of the marks, so the tick's overhang clears the text. */
 const STACK_CLEAR = 4
 const BAND = 20
@@ -147,19 +140,6 @@ const TICK_HEIGHT = 28
 const TICK_RADIUS = 1
 /** The surface outline around the bar and the forecast, in px. */
 const OUTLINE = 1
-
-function resolveLayout(
-  layout: 'auto' | 'columns' | 'stacked',
-  width: number,
-  columns: Margin,
-): 'columns' | 'stacked' {
-  if (layout !== 'auto') return layout
-  return width - columns.left - columns.right < MIN_PLOT ? 'stacked' : 'columns'
-}
-
-/** Rough widths of 15px label text and 13px second-line text, in px, on the safe side. */
-const lineWidth = (text: string) => text.length * (CHAR_WIDTH + 1)
-const subWidth = (text: string) => text.length * CHAR_WIDTH
 
 const isPercent = (spec: FormatSpec | undefined) =>
   spec === 'percent' || (typeof spec === 'object' && spec.preset === 'percent')
@@ -198,15 +178,12 @@ function BulletRows<D>(props: {
   const plot = ctx.innerWidth
   // Stacked: the marks sit under the two text lines, a little lower so the tick clears them.
   const down = stacked ? props.textSpace / 2 + STACK_CLEAR : 0
-  const widest = (measure: (text: string) => number, pick: (r: BulletRow<D>) => string) =>
-    Math.max(0, ...props.rows.map((r) => measure(pick(r))))
-  const valueSpace = props.showValues
-    ? Math.max(
-        widest(lineWidth, (r) => r.headline),
-        widest(subWidth, (r) => r.deltaText),
-      ) + TEXT_GAP
-    : 0
-  const labelMax = stacked ? ctx.width - valueSpace : props.labelWidth - 16
+  const values = valueSpace(
+    props.showValues,
+    props.rows.map((r) => r.headline),
+    props.rows.map((r) => r.deltaText),
+  )
+  const labelMax = labelRoom(stacked, ctx.width, values, props.labelWidth)
   const position = stacked ? 'above' : 'middle'
   const at = (fraction: number) => fraction * plot
   const mids = props.rows.map((r) => {
@@ -298,7 +275,7 @@ function BulletRows<D>(props: {
       })}
       <g
         data-ch-part="row-text"
-        transform={stacked ? `translate(0 ${STACK_TEXT / 2 - 4})` : undefined}
+        transform={stacked ? `translate(0 ${STACK_TEXT_SHIFT})` : undefined}
       >
         <RowLabels<BulletRow<D>>
           text="label"
@@ -501,23 +478,19 @@ export function BulletChart<D>({
   // a point.
   const barRows = useMemo(() => rows.filter((r) => Number.isFinite(r.bar)), [rows])
   const hasTargets = rows.some((r) => r.targetText !== '')
-  const columns: Margin = {
-    top: 0,
-    bottom: 0,
-    left: labelWidth,
-    right: showValues ? valueWidth : 0,
-    ...margin,
-  }
-  const stackedMargin: Margin = { top: 0, bottom: 0, left: 0, right: 0, ...margin }
   // Stacked text: the label and the headline on the first line, the target and the difference
   // under them.
-  const textSpace = STACK_TEXT + (hasTargets || showValues ? STACK_SUBTEXT : 0)
-  const layoutFor = (width: number) => {
-    const stacked = resolveLayout(layout, width, columns) === 'stacked'
-    const m = stacked ? stackedMargin : columns
-    const rowH = stacked ? rowHeight + textSpace : rowHeight
-    return { margin: m, height: height ?? Math.max(1, rows.length) * rowH + m.top + m.bottom }
-  }
+  const textSpace = stackedTextSpace(hasTargets || showValues)
+  const { stacked, layoutFor } = rowFit({
+    layout,
+    labelWidth,
+    valueWidth: showValues ? valueWidth : 0,
+    margin,
+    rowHeight,
+    textSpace,
+    rows: rows.length,
+    height,
+  })
 
   // The spoken text: the row and its figures.
   const ariaOf = (r: BulletRow<D>) =>
@@ -559,7 +532,7 @@ export function BulletChart<D>({
       <BulletRows<D>
         rows={rows}
         barRows={barRows}
-        stacked={(width) => resolveLayout(layout, width, columns) === 'stacked'}
+        stacked={stacked}
         textSpace={textSpace}
         labelWidth={labelWidth}
         showValues={showValues}

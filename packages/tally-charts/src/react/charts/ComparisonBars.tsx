@@ -2,12 +2,11 @@ import { useMemo } from 'react'
 import { resolveAccessor } from '../../core/accessor'
 import type { FormatSpec } from '../../core/format'
 import { inferLinearDomain } from '../../core/scale'
-import { CHAR_WIDTH } from '../../core/text'
 import type { Accessor, Id, Tone } from '../../core/types'
 import { createWarner, DEV } from '../../core/warn'
 import { type ChartName, FittedChart } from '../Chart'
 import { useFormat, useMessages } from '../ChartsProvider'
-import { type Margin, useChartContext } from '../context'
+import { useChartContext } from '../context'
 import type { DataTableSpec } from '../DataTable'
 import { Bars } from '../marks/Bars'
 import { RowDividers, RowLabels } from '../marks/RowLabels'
@@ -22,6 +21,7 @@ import {
 } from '../messages'
 import { Tooltip } from '../overlays/Tooltip'
 import type { TooltipSegment } from '../types'
+import { labelRoom, rowFit, STACK_TEXT_SHIFT, stackedTextSpace, valueSpace } from './row-layout'
 import {
   type ChartPassThroughProps,
   type ChartTooltip,
@@ -113,27 +113,6 @@ interface ComparisonRow<D> {
 }
 
 const GAP = 3
-/** Narrowest plot, in px, before 'auto' stacks the rows. */
-const MIN_PLOT = 120
-/** Stacked rows: room above the bars for the first text line, and for the second, in px. */
-const STACK_TEXT = 26
-const STACK_SUBTEXT = 18
-/** Stacked rows: space between text columns, in px. */
-const TEXT_GAP = 12
-
-/** The layout for a chart width: 'auto' stacks when the plot between the columns is too narrow. */
-function resolveLayout(
-  layout: 'auto' | 'columns' | 'stacked',
-  width: number,
-  columns: Margin,
-): 'columns' | 'stacked' {
-  if (layout !== 'auto') return layout
-  return width - columns.left - columns.right < MIN_PLOT ? 'stacked' : 'columns'
-}
-
-/** Rough widths of 15px label text and 13px second-line text, in px, on the safe side. */
-const lineWidth = (text: string) => text.length * (CHAR_WIDTH + 1)
-const subWidth = (text: string) => text.length * CHAR_WIDTH
 
 function statusOf(plan: number, actual: number, tolerance: number): ComparisonStatus {
   if (!Number.isFinite(plan) || !Number.isFinite(actual)) return 'unknown'
@@ -168,15 +147,12 @@ function ComparisonRows<D>(props: {
   const shift = barSize / 2 + GAP / 2
   const radius = barSize / 2
   // Stacked: the values take what they need at the right; the label and sublabel get the rest.
-  const widest = (measure: (text: string) => number, pick: (r: ComparisonRow<D>) => string) =>
-    Math.max(0, ...props.rows.map((r) => measure(pick(r))))
-  const valueSpace = props.showValues
-    ? Math.max(
-        widest(lineWidth, (r) => r.delta),
-        widest(subWidth, (r) => r.change),
-      ) + TEXT_GAP
-    : 0
-  const labelMax = stacked ? ctx.width - valueSpace : props.labelWidth - 16
+  const values = valueSpace(
+    props.showValues,
+    props.rows.map((r) => r.delta),
+    props.rows.map((r) => r.change),
+  )
+  const labelMax = labelRoom(stacked, ctx.width, values, props.labelWidth)
   const position = stacked ? 'above' : 'middle'
   return (
     <>
@@ -218,7 +194,7 @@ function ComparisonRows<D>(props: {
       />
       <g
         data-ch-part="row-text"
-        transform={stacked ? `translate(0 ${STACK_TEXT / 2 - 4})` : undefined}
+        transform={stacked ? `translate(0 ${STACK_TEXT_SHIFT})` : undefined}
       >
         <RowLabels<ComparisonRow<D>>
           text="label"
@@ -355,23 +331,18 @@ export function ComparisonBars<D>({
   const keptRows = useMemo(() => rows.filter((r) => Number.isFinite(r.kept)), [rows])
   const overRows = useMemo(() => rows.filter((r) => r.status === 'over'), [rows])
   const resolvedDomain = domain ?? inferLinearDomain(rows.flatMap((r) => [r.plan, r.actual]))
-  const columns: Margin = {
-    top: 0,
-    bottom: 0,
-    left: labelWidth,
-    right: showValues ? valueWidth : 0,
-    ...margin,
-  }
-  const stackedMargin: Margin = { top: 0, bottom: 0, left: 0, right: 0, ...margin }
   // Stacked text: the label and the delta on the first line, the sublabel and the change under it.
-  const textSpace = STACK_TEXT + (sublabel || showValues ? STACK_SUBTEXT : 0)
-  // The chart measures its width first; then the rows lay out as columns or stacked.
-  const layoutFor = (width: number) => {
-    const stacked = resolveLayout(layout, width, columns) === 'stacked'
-    const m = stacked ? stackedMargin : columns
-    const rowH = stacked ? rowHeight + textSpace : rowHeight
-    return { margin: m, height: height ?? Math.max(1, rows.length) * rowH + m.top + m.bottom }
-  }
+  const textSpace = stackedTextSpace(Boolean(sublabel) || showValues)
+  const { stacked, layoutFor } = rowFit({
+    layout,
+    labelWidth,
+    valueWidth: showValues ? valueWidth : 0,
+    margin,
+    rowHeight,
+    textSpace,
+    rows: rows.length,
+    height,
+  })
 
   const ariaOf = (r: ComparisonRow<D>) =>
     r.status === 'unknown'
@@ -418,7 +389,7 @@ export function ComparisonBars<D>({
         planRows={planRows}
         keptRows={keptRows}
         overRows={overRows}
-        stacked={(width) => resolveLayout(layout, width, columns) === 'stacked'}
+        stacked={stacked}
         textSpace={textSpace}
         barSize={barSize}
         labelWidth={labelWidth}
