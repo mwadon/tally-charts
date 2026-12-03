@@ -327,6 +327,16 @@ for (const [id, expected] of Object.entries(BULLET_MARKS)) {
           forecasts: read('[data-ch-part="bullet-forecast"]'),
           ticks: read('[data-ch-part="bullet-target"]'),
           bands: read('[data-ch-part="bullet-band"]'),
+          // The story's surface as the chart computes it: a probe painted with --ch-surface.
+          surface: (() => {
+            const chart = root.querySelector('[data-ch-root]') as Element
+            const probe = document.createElement('span')
+            probe.style.color = 'var(--ch-surface)'
+            chart.append(probe)
+            const color = getComputedStyle(probe).color
+            probe.remove()
+            return color
+          })(),
         }
       })
       // The row of a mark: the outline (or the bands) its vertical centre falls in.
@@ -337,8 +347,29 @@ for (const [id, expected] of Object.entries(BULLET_MARKS)) {
         expect(found, 'one outline per drawn row').toHaveLength(1)
         return found[0] as Mark
       }
+      // contrastOf reads anything it cannot parse (e.g. `none`) as black, so every colour it is
+      // given must first be a real sRGB colour: a mark that lost its paint fails here.
+      const rgb = (color: string) => {
+        const m = /^(rgba?|color)\((.*)\)$/.exec(color)
+        if (!m || (m[1] === 'color' && !/^srgb\s/.test(m[2] ?? ''))) return null
+        const v = (m[2] ?? '').replace(/^srgb\s/, '').match(/-?[\d.]+(?:e[+-]?\d+)?/gi)
+        if (!v || v.length < 3) return null
+        const alpha = v[3] === undefined ? 1 : Number(v[3])
+        if (alpha < 1) return null
+        const scale = m[1] === 'color' ? 255 : 1
+        return v.slice(0, 3).map((c) => Math.round(Number(c) * scale))
+      }
+      const surface = rgb(marks.surface)
+      expect(surface, `surface ${marks.surface} is a colour`).not.toBeNull()
+      // The bar outline and the tick's outline are the surface itself, never a missing paint.
+      expect(marks.outlines.length).toBeGreaterThan(0)
+      for (const o of marks.outlines) expect(rgb(o.fill), `outline fill ${o.fill}`).toEqual(surface)
+      for (const t of marks.ticks)
+        expect(rgb(t.stroke), `tick outline ${t.stroke}`).toEqual(surface)
       const failures: string[] = []
       const need = (what: string, a: string, b: string) => {
+        expect(rgb(a), `${what}: ${a} is an opaque colour`).not.toBeNull()
+        expect(rgb(b), `${what}: ${b} is an opaque colour`).not.toBeNull()
         const ratio = contrastOf(a, b)
         if (!(ratio >= 3)) failures.push(`${what}: ${a} on ${b} is ${ratio.toFixed(2)}:1`)
       }
