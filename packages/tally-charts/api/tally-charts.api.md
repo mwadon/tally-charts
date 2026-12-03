@@ -215,6 +215,35 @@ export interface BridgeStep {
     value: number;
 }
 
+// @public (undocumented)
+export function BulletChart<D>(input: BulletChartProps<D>): JSX.Element;
+
+// @public (undocumented)
+export type BulletChartProps<D> = ChartName & Omit<ChartPassThroughProps<D>, 'aspectRatio' | 'dimInactive'> & {
+    data: readonly D[];
+    label: Accessor<D, string>;
+    value: Accessor<D, number>;
+    target?: Accessor<D, number | undefined>;
+    ranges?: Accessor<D, readonly number[] | undefined>;
+    forecast?: Accessor<D, number | undefined>;
+    min?: Accessor<D, number | undefined>;
+    max?: Accessor<D, number | undefined>;
+    id?: Accessor<D, Id>;
+    format?: FormatSpec;
+    rowFormat?: Accessor<D, FormatSpec | undefined>;
+    good?: 'up' | 'down';
+    rowGood?: Accessor<D, 'up' | 'down' | undefined>;
+    rangeLabels?: readonly string[];
+    layout?: 'auto' | 'columns' | 'stacked';
+    rowHeight?: number;
+    labelWidth?: number;
+    valueWidth?: number;
+    showValues?: boolean;
+    legend?: boolean;
+    dataTable?: boolean | DataTableOptions;
+    tooltip?: ChartTooltip<D>;
+};
+
 // @public
 export function Callout(input: CalloutProps): ReactPortal | null;
 

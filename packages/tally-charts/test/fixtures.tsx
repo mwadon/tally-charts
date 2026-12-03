@@ -3,6 +3,7 @@ import {
   Axis,
   Bars,
   BridgeChart,
+  BulletChart,
   Chart,
   ComparisonBars,
   Delta,
@@ -36,8 +37,6 @@ import {
   WaterfallChart,
   ZoneMeter,
 } from '../src'
-// Until BulletChart is exported from the package entry.
-import { BulletChart } from '../src/react/charts/BulletChart'
 
 export const weeks = [
   { week: 'Jul 6', margin: 37.5 },
