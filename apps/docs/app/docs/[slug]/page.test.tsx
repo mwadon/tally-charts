@@ -46,6 +46,10 @@ describe('the LineChart page', () => {
 
     expect(out).toContain('<p class="eyebrow">Charts</p>')
     expect(out).toMatch(/<h1>LineChart<\/h1>/)
+    expect(out).toContain('<header class="doc-hero"><p class="eyebrow">Charts</p><h1>')
+    // The neighbours in the sidebar: WaffleColumns before, StackedAreaChart after.
+    expect(out).toContain('class="doc-pager-previous" href="/docs/waffle-columns"')
+    expect(out).toContain('class="doc-pager-next" href="/docs/stacked-area-chart"')
     for (const id of ['when-to-use', 'install', 'examples', 'props', 'keyboard']) {
       expect(out, id).toMatch(new RegExp(`<h2 id="${id}"`))
     }

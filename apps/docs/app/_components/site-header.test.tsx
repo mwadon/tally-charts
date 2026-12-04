@@ -69,3 +69,16 @@ test('only the home page header links to the Charts and Dashboards sections', ()
   expect(screen.queryByRole('link', { name: 'Charts' })).toBeNull()
   expect(screen.queryByRole('link', { name: 'Docs' })).toBeNull()
 })
+
+test('only the home page header ends with the Get started button', () => {
+  const home = render(<SiteHeader home />)
+  const cta = screen.getByRole('link', { name: 'Get started' })
+  expect(cta.getAttribute('href')).toBe('/docs/getting-started')
+  expect(cta.className).toBe('button button-primary header-cta')
+  // Outside the navigation: it is an action, not one of the section links.
+  expect(cta.closest('nav')).toBeNull()
+  home.unmount()
+
+  render(<SiteHeader withMenu />)
+  expect(screen.queryByRole('link', { name: 'Get started' })).toBeNull()
+})

@@ -2,7 +2,7 @@ import { type ReactNode, useId } from 'react'
 import { ChartThumb, type ThumbName } from './chart-thumbs'
 import { CopyButton } from './copy-button'
 import { GalleryPicker } from './gallery-picker'
-import { CtaArt, HomeArt } from './home-art'
+import { CtaArt } from './home-art'
 
 /*
  * The markup of the home page blocks. The server blocks (`hero.tsx`, ...) load their charts and
@@ -28,6 +28,27 @@ export interface HeroViewProps {
   /** Title and note shown in the card above the chart. */
   chartTitle?: string | undefined
   chartNote?: string | undefined
+}
+
+const ARROW_OUT = 'M7 17L17 7M9 7h8v8'
+const ARROW_DOWN = 'M12 5v14M6 13l6 6 6-6'
+
+/** The round icon that ends a hero button: an arrow down for a link into the page, out otherwise. */
+function ButtonIcon({ href }: { href: string }) {
+  return (
+    <span className="button-icon" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        strokeWidth="2.2"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d={href.startsWith('#') ? ARROW_DOWN : ARROW_OUT} />
+      </svg>
+    </span>
+  )
 }
 
 /** A one-line shell command with a copy button (an icon). */
@@ -58,6 +79,10 @@ export function HeroView({
   return (
     <section className="home-section hero" aria-labelledby={titleId}>
       <div className="hero-copy">
+        <span className="hero-dot" aria-hidden="true" />
+        <span className="hero-dot" aria-hidden="true" />
+        <span className="hero-dot" aria-hidden="true" />
+        <span className="hero-dot" aria-hidden="true" />
         {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
         <h1 id={titleId}>{title}</h1>
         <p className="lede">{lede}</p>
@@ -69,12 +94,12 @@ export function HeroView({
               href={action.href}
             >
               {action.label}
+              <ButtonIcon href={action.href} />
             </a>
           ))}
         </p>
         {command ? <InstallLine command={command} /> : null}
       </div>
-      <HomeArt />
       <div className={hasDemoCopy ? 'hero-demo hero-demo-split' : 'hero-demo'}>
         {hasDemoCopy ? (
           <div className="hero-demo-copy">
@@ -138,7 +163,7 @@ export interface GalleryViewProps {
 export function GalleryView({ heading, lede, items, charts }: GalleryViewProps) {
   const headingId = useId()
   return (
-    <section id="dashboards" className="home-section" aria-labelledby={headingId}>
+    <section id="dashboards" className="home-section stage" aria-labelledby={headingId}>
       <h2 id={headingId}>{heading}</h2>
       {lede ? <p className="section-lede">{lede}</p> : null}
       <GalleryPicker labelledBy={headingId} items={items} panels={charts} />
@@ -235,16 +260,45 @@ export interface FeatureGridProps {
   }[]
 }
 
+/** Decorative glyphs of the feature cards, cycled by position: bars, a line, dots, a ring. */
+const FEATURE_GLYPHS = [
+  'M6 18v-6M12 18V6M18 18v-9',
+  'M4 16l5-5 4 3 7-8',
+  'M7 8h.01M13 6h.01M17 12h.01M9 14h.01M15 17h.01',
+  'M12 4a8 8 0 1 0 8 8M12 4v8h8',
+] as const
+
 /** Synchronous and free of server code, so the server registry and the editor share it. */
 export function FeatureGrid({ heading, items }: FeatureGridProps) {
   const headingId = useId()
   return (
-    <section className="home-section" aria-labelledby={headingId}>
+    <section className="home-section features" aria-labelledby={headingId}>
       <h2 id={headingId}>{heading}</h2>
+      <svg
+        className="feature-arc"
+        viewBox="0 0 800 70"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M10 66C200 -14 600 -14 790 66" />
+      </svg>
       <ul className="card-grid card-grid-4">
         {items.map((item, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: editors may repeat a title; the position is the identity
           <li key={i} className="card feature-card">
+            <span className="feature-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                strokeWidth="2"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d={FEATURE_GLYPHS[i % FEATURE_GLYPHS.length]} />
+              </svg>
+            </span>
             <h3>{item.title}</h3>
             <p>{item.text}</p>
             {item.href ? (

@@ -70,7 +70,11 @@ export default async function EditorPage({ params }: Props) {
     <DocsLayout>
       <div className="doc-body">
         <article className="doc">
-          {page ? <h1>{page.title}</h1> : null}
+          {page ? (
+            <header className="doc-hero">
+              <h1>{page.title}</h1>
+            </header>
+          ) : null}
           {content}
         </article>
       </div>

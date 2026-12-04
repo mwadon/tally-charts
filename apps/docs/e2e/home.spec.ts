@@ -140,7 +140,11 @@ for (const [width, expected] of [
 
 test('a chart tile leads to the page of its chart', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: /^WaterfallChart/ }).click()
+  // The footer links WaterfallChart too, so the tile is found inside the chart index.
+  await page
+    .locator('#charts')
+    .getByRole('link', { name: /^WaterfallChart/ })
+    .click()
   await expect(page).toHaveURL(/\/docs\/waterfall-chart$/)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })

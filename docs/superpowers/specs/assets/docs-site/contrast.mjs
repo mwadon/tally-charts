@@ -11,7 +11,7 @@ const UI = 3
 const SAMPLES = [
   ['Body text (ink)', 'docs', '.doc > h2 + .prose > p', 'text'],
   ['Heading h1 (ink)', 'docs', 'h1', 'text'],
-  ['Lede / muted text (ink-muted)', 'docs', '.doc h1 + .prose > p', 'text'],
+  ['Lede / muted text (ink-muted)', 'docs', '.doc-hero + .prose > p', 'text'],
   ['Small note (ink-muted)', 'docs', '.small', 'text'],
   ['Eyebrow (ink-muted)', 'docs', '.eyebrow', 'text'],
   ['Inline link (accent 70% + ink)', 'docs', '.doc p a', 'text'],
@@ -57,7 +57,7 @@ const SAMPLES = [
   ['Card heading', 'home', '.card h3', 'text'],
   ['Footer (ink-muted)', 'home', '.footer-legal', 'text'],
   ['Border: Copy button', 'docs', '.code-copy', 'border'],
-  ['Border: toggle, unselected', 'docs', '.segmented button[aria-pressed="false"]', 'border'],
+  ['Border: toggle track', 'docs', '.segmented', 'border'],
   ['Border: secondary button', 'home', '.button:not(.button-primary)', 'border'],
   ['Border: dashboard tab, unselected', 'home', '.gallery-tabs button[aria-selected="false"]', 'border'],
   ['Border: closing band command', 'home', '.cta .install-line', 'border'],
@@ -76,6 +76,17 @@ const INVERSE = new Set([
   'Closing band Copy button',
   'Closing band button',
   'Border: closing band command',
+  // On a fill of their own: the current page of the side nav and everything on the code panel.
+  'Side nav active item',
+  'Code text',
+  'Code filename (ink-muted)',
+  'Syntax: keyword',
+  'Syntax: string',
+  'Syntax: constant',
+  'Syntax: punctuation',
+  'Syntax: function',
+  'Copy button text',
+  'Border: Copy button',
 ])
 
 const measure = ([, , selector, kind]) => {
@@ -175,7 +186,9 @@ for (const theme of THEMES) {
               ([s]) => {
                 const el = document.querySelector(s)
                 const cs = getComputedStyle(el)
-                return { sel: s, style: cs.outlineStyle, width: cs.outlineWidth, offset: cs.outlineOffset, color: cs.outlineColor, matches: el.matches(':focus-visible') }
+                // A control on the code panel has the panel, not the page, behind its outline.
+                const panel = el.closest('.code-block')
+                return { sel: s, style: cs.outlineStyle, width: cs.outlineWidth, offset: cs.outlineOffset, color: cs.outlineColor, matches: el.matches(':focus-visible'), panel: panel ? getComputedStyle(panel).backgroundColor : null }
               },
               [sel],
             ),
@@ -238,9 +251,19 @@ for (const theme of THEMES) {
   const tooltip = results.get(`Body text (ink)|${theme}`).tooltipBg
   for (const f of focus[theme]) {
     const c = await probeCtx.rgbaOf(f.color)
+    const shape = f.matches && f.style === 'solid' && Number.parseFloat(f.width) >= 2
+    if (f.panel) {
+      const r = ratio(c, await probeCtx.rgbaOf(f.panel))
+      const ok = shape && r >= UI
+      if (!ok) failed++
+      focusRows.push(
+        `| ${theme} | \`${f.sel}\` | ${f.style} ${f.width}, offset ${f.offset} | ${hex(c)} | – | – | ${ok ? 'ok' : '✗'} (${fmt(r)} on the code panel) |`,
+      )
+      continue
+    }
     const r1 = ratio(c, surface)
     const r2 = ratio(c, tooltip)
-    const ok = f.matches && f.style === 'solid' && Number.parseFloat(f.width) >= 2 && r1 >= UI && r2 >= UI
+    const ok = shape && r1 >= UI && r2 >= UI
     if (!ok) failed++
     focusRows.push(
       `| ${theme} | \`${f.sel}\` | ${f.style} ${f.width}, offset ${f.offset} | ${hex(c)} | ${fmt(r1)} | ${fmt(r2)} | ${ok ? 'ok' : '✗'} |`,

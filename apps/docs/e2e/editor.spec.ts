@@ -1,6 +1,6 @@
 import { createMessage } from '@glokki-cms/sdk'
 import { expect, test } from '@playwright/test'
-import { collectErrors } from './support'
+import { collectErrors, revealCharts } from './support'
 
 const CHART = 'Monthly revenue, actual and forecast'
 const copyButtons = '.code-block-bar button'
@@ -126,6 +126,8 @@ for (const origin of ['own', 'https://evil.example'] as const) {
     await expect(page.getByText('INJECTED BY THE FRAME')).toHaveCount(0)
     await expect(page.locator('[data-block-id]')).toHaveCount(0)
     await expect(page.locator(copyButtons).first()).toBeVisible()
+    // The editor route mounts every chart lazily and the first card starts below the fold.
+    await revealCharts(page)
     await expect(page.getByRole('application', { name: CHART })).toBeVisible()
     expect(errors).toEqual([])
   })

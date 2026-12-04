@@ -35,7 +35,12 @@ test('renders the texts, the buttons and the live chart', async () => {
   )
   expect(screen.getByRole('link', { name: 'GitHub' }).className).toBe('button')
   expect(screen.getByRole('application', { name: examples[ID].title })).toBeTruthy()
-  expect(container.querySelector('.hero > .home-art')?.getAttribute('aria-hidden')).toBe('true')
+  expect(container.querySelector('.home-art')).toBeNull()
+  const dots = [...container.querySelectorAll('.hero-copy > .hero-dot')]
+  expect(dots).toHaveLength(4)
+  for (const dot of dots) expect(dot.getAttribute('aria-hidden')).toBe('true')
+  // The icon of a button is decoration: the link is named by its label alone.
+  expect(container.querySelectorAll('.actions .button-icon[aria-hidden="true"]')).toHaveLength(2)
 })
 
 test('without command and code there is no install line and no snippet', async () => {
