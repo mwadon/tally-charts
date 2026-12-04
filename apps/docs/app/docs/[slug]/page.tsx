@@ -5,8 +5,10 @@ import { notFound } from 'next/navigation'
 import { collectToc } from '../../../blocks/heading'
 import { componentRegistry } from '../../../blocks/registry'
 import { getContentSource } from '../../../lib/content'
+import { adjacentPages } from '../../../lib/content/adjacent'
 import { markEagerExamples } from '../../../lib/content/eager'
 import { pageMetadata } from '../../../lib/metadata'
+import { DocPager } from '../../_components/doc-pager'
 import { PreviewNotice } from '../../_components/preview-notice'
 import { TocColumn, TocInline } from '../../_components/toc'
 import { docHref } from '../../_content/navigation'
@@ -50,12 +52,15 @@ export default async function DocPage({ params }: Props) {
       {isEnabled ? <PreviewNotice /> : null}
       <TocInline items={toc} />
       <article className="doc">
-        {group ? <p className="eyebrow">{group.label}</p> : null}
-        <h1>{page.title}</h1>
+        <header className="doc-hero">
+          {group ? <p className="eyebrow">{group.label}</p> : null}
+          <h1>{page.title}</h1>
+        </header>
         <CMSPage
           componentTree={markEagerExamples(page.componentTree)}
           registry={componentRegistry}
         />
+        <DocPager {...adjacentPages(groups, slug)} />
       </article>
       <TocColumn items={toc} />
     </div>

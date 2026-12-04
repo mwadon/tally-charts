@@ -1,4 +1,5 @@
 import { SITE } from '../_content/navigation'
+import { Mark } from './mark'
 import { MenuButton } from './nav-state'
 import { ThemeSwitch } from './theme-switch'
 
@@ -9,21 +10,11 @@ interface SiteHeaderProps {
   home?: boolean
 }
 
-/** The mark next to the wordmark: three overlapping peaks in the loss, accent and gain tones. */
-function Mark() {
-  return (
-    <svg className="mark" viewBox="0 0 32 22" aria-hidden="true" focusable="false">
-      <path className="art-loss" fillOpacity="0.85" d="M0 22L9 7l9 15z" />
-      <path className="art-accent" fillOpacity="0.9" d="M7 22L15 0l8 22z" />
-      <path className="art-gain" fillOpacity="0.85" d="M16 22l7-11 9 11z" />
-    </svg>
-  )
-}
-
 /**
  * Mark and wordmark, links, the theme switch and, on docs pages, the menu button. The home page
- * lists its sections first and leaves GitHub and npm to its footer; the other pages have no
- * footer, so their header keeps the two links and the hatched rule.
+ * lists its sections first, ends with a "Get started" button (from 900 px) and leaves GitHub and
+ * npm to its footer; the other pages have no footer, so their header keeps the two links and the
+ * hatched rule.
  */
 export function SiteHeader({ withMenu = false, home = false }: SiteHeaderProps) {
   return (
@@ -60,6 +51,11 @@ export function SiteHeader({ withMenu = false, home = false }: SiteHeaderProps) 
           )}
         </nav>
         <ThemeSwitch />
+        {home ? (
+          <a className="button button-primary header-cta" href="/docs/getting-started">
+            Get started
+          </a>
+        ) : null}
         {withMenu ? <MenuButton /> : null}
       </div>
       {home ? null : <div className="hatch-rule" aria-hidden="true" />}
