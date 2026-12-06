@@ -41,7 +41,7 @@ const COLUMNS = [
 
 /**
  * Footer of the home page: the name with the tagline, four columns of links (each a navigation
- * named by its heading) and the license on a rule.
+ * named by its heading) and, on a rule, the license with the credit of the CMS behind the docs.
  */
 export function SiteFooter() {
   return (
@@ -73,7 +73,10 @@ export function SiteFooter() {
             )
           })}
         </div>
-        <p className="footer-legal">tally-charts · MIT</p>
+        <p className="footer-legal">
+          <span>tally-charts · MIT</span>
+          <a href="https://glokki.com/">powered by glokki</a>
+        </p>
       </div>
     </footer>
   )

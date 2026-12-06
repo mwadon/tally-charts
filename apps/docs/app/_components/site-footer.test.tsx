@@ -15,6 +15,16 @@ test('the footer has the name with the tagline and the license', () => {
   expect(footer.querySelector('svg.mark')?.getAttribute('aria-hidden')).toBe('true')
 })
 
+test('the license line credits glokki with a link to its site', () => {
+  render(<SiteFooter />)
+
+  const link = within(screen.getByRole('contentinfo')).getByRole('link', {
+    name: 'powered by glokki',
+  })
+  expect(link.getAttribute('href')).toBe('https://glokki.com/')
+  expect(link.closest('.footer-legal')).not.toBeNull()
+})
+
 test('the Project column links GitHub and npm', () => {
   render(<SiteFooter />)
 
