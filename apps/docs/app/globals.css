@@ -1816,7 +1816,7 @@ tbody th {
 }
 
 /* ---------- Footer ---------- */
-/* The name with the tagline, four columns of links, and the license on a rule. */
+/* The name with the tagline, four columns of links, and the license with the glokki credit on a rule. */
 .site-footer {
   color: var(--docs-muted);
   font-size: 0.9375rem;
@@ -1870,10 +1870,21 @@ tbody th {
 }
 
 .footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 1.5rem;
   margin: 2.5rem 0 0;
   padding-top: 1.5rem;
   border-top: 1px solid var(--docs-line);
   text-align: center;
+}
+
+/* The credit sits in a line of text, so it is underlined, not told apart by color alone. */
+.site-footer .footer-legal a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* ---------- 404 and error pages ---------- */
