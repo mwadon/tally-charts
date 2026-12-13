@@ -18,6 +18,11 @@ export interface LegendItem {
    * series that share a color and a dash still differ. Only with shape 'line'.
    */
   marker?: 'dot' | 'ring'
+  /**
+   * An outlined swatch: the surface inside a line in the tone, e.g. for the hollow up candles of
+   * a CandlestickChart. Not with shape 'line' or a `fill` other than 'solid'.
+   */
+  outline?: boolean
   /** A sequential level (`--ch-seq-N`), e.g. a heatmap bin. Replaces `tone`. */
   level?: SeqLevel
   /**
@@ -52,6 +57,7 @@ export function Legend({ items, shape = 'bar', className }: LegendProps) {
               data-ch-level={item.level}
               data-ch-fill={item.fill ?? 'solid'}
               data-ch-shape={item.shape ?? shape}
+              data-ch-outline={item.outline ? 'true' : undefined}
               data-ch-dashed={item.dashed ? 'true' : undefined}
               data-ch-marker={item.marker}
               data-ch-colored={custom ? 'true' : undefined}

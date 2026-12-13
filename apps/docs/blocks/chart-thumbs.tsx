@@ -12,6 +12,7 @@ export const thumbNames = [
   'stacked-bars',
   'comparison-bars',
   'bullet',
+  'candlestick',
   'ranked-bars',
   'waterfall-chart',
   'bridge-chart',
@@ -112,6 +113,20 @@ const THUMBS: Record<ThumbName, ReactNode> = {
       <rect className="ct-band-light" x="72" y="40" width="40" height="12" />
       <rect className="ct-accent" x="8" y="44" width="92" height="4" />
       <rect className="ct-ink" x="84" y="38" width="2" height="16" />
+    </>
+  ),
+  candlestick: (
+    <>
+      <path className="ct-wick-loss" d="M18 8V40" />
+      <rect className="ct-loss" x="13" y="14" width="10" height="18" />
+      <path className="ct-wick-gain" d="M39 16V50" />
+      <rect className="ct-hollow" x="34" y="24" width="10" height="20" />
+      <path className="ct-wick-gain" d="M60 6V38" />
+      <rect className="ct-hollow" x="55" y="10" width="10" height="22" />
+      <path className="ct-wick-loss" d="M81 12V44" />
+      <rect className="ct-loss" x="76" y="16" width="10" height="14" />
+      <path className="ct-wick-gain" d="M102 4V30" />
+      <rect className="ct-hollow" x="97" y="8" width="10" height="16" />
     </>
   ),
   'ranked-bars': (

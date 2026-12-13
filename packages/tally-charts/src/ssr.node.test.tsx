@@ -15,6 +15,7 @@ import {
   LeadFunnelBySource,
   LeakHeatmap,
   LeakWaffle,
+  LumberPrices,
   MarginOutlook,
   MonthlyCost,
   OperatingTargets,
@@ -284,6 +285,22 @@ describe('server rendering', () => {
     const narrow = renderToString(<OperatingTargets initialWidth={320} />)
     expect(narrow).toContain('data-ch-layout="stacked"')
     expect(narrow).not.toContain('NaN')
+  })
+
+  it('renders the CandlestickChart without a DOM, deterministically', () => {
+    const html = renderToString(<LumberPrices />)
+    expect(html).toBe(renderToString(<LumberPrices />))
+    expect(html).not.toContain('NaN')
+    // 24 days, 15 up and 9 down, each with a volume bar and a hit area.
+    expect(html.match(/data-ch-part="candle"/g)).toHaveLength(24)
+    expect(html.match(/data-ch-part="candle"[^>]*data-ch-direction="up"/g)).toHaveLength(15)
+    expect(html.match(/data-ch-part="candle-volume"/g)).toHaveLength(24)
+    expect(html.match(/data-ch-part="bar-hit"/g)).toHaveLength(24)
+    // The last close on its tag, the first day on the axis in UTC.
+    expect(html).toContain('>$576</text>')
+    expect(html).toContain('>Oct 19</text>')
+    expect(html).toContain('data-ch-part="data-table"')
+    expect(html).not.toContain('data-ch-part="tooltip"')
   })
 
   it('renders the runway without a DOM, with its strips drawn at the initial width', () => {

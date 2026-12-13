@@ -1,0 +1,343 @@
+{
+  "versionId": "fixture-candlestick-chart-v1",
+  "version": 1,
+  "locale": "en",
+  "publishedAt": "2026-12-13T00:00:00.000Z",
+  "codeInjection": {},
+  "layout": {
+    "key": "default",
+    "header": null,
+    "footer": null
+  },
+  "pageId": "fixture-candlestick-chart",
+  "title": "CandlestickChart",
+  "slug": "candlestick-chart",
+  "seo": {
+    "metaTitle": "CandlestickChart · tally-charts",
+    "metaDescription": "Open, high, low and close per period: hollow up candles and filled down candles, a volume strip, a last close tag, dates or categories, keyboard navigation and a hidden data table."
+  },
+  "componentTree": [
+    {
+      "id": "n1",
+      "type": "prose",
+      "props": {
+        "markdown": "A price with an open, a high, a low and a close in each period. `CandlestickChart` draws one candle per row: a thin wick from the low to the high and a body from the open to the close. A period that closed at or above its open is a hollow candle in the gain tone, and one that closed below it a filled candle in the loss tone. It can add a strip of volume bars under the prices and a tag with the last close in the right margin, and it handles the axes, the tooltip, the keyboard and the screen reader."
+      }
+    },
+    {
+      "id": "n2",
+      "type": "heading",
+      "props": {
+        "text": "When to use it",
+        "level": "2",
+        "anchor": "when-to-use"
+      }
+    },
+    {
+      "id": "n3",
+      "type": "prose",
+      "props": {
+        "markdown": "Use it for a price, or any measure, that has four figures per period: where it started, how high and how low it went, and where it ended. Material prices per day, a rate per week, a queue length per shift. The reader sees the direction of each period, how far the measure moved inside it, and whether it ended near its high or its low. When you have one figure per period, such as the close alone, use [`LineChart`](/docs/line-chart): a candle with nothing but a close has no body and no wick."
+      }
+    },
+    {
+      "id": "n4",
+      "type": "prose",
+      "props": {
+        "markdown": "It has no horizontal orientation, no second price series, no moving averages or other indicators of its own, no time scale (candles sit at even steps, in data order), no zoom or pan, no axis for the volume, and no tones other than gain for up and loss for down. Rows are not sorted and not aggregated: grouping days into weeks is up to your data."
+      }
+    },
+    {
+      "id": "n5",
+      "type": "heading",
+      "props": {
+        "text": "Import",
+        "level": "2",
+        "anchor": "install"
+      }
+    },
+    {
+      "id": "n6",
+      "type": "code-block",
+      "props": {
+        "code": "npm i tally-charts",
+        "lang": "bash"
+      }
+    },
+    {
+      "id": "n7",
+      "type": "code-block",
+      "props": {
+        "code": "import { CandlestickChart } from 'tally-charts'\nimport 'tally-charts/theme.css'",
+        "lang": "tsx",
+        "filename": "app/lumber-price.tsx"
+      }
+    },
+    {
+      "id": "n8",
+      "type": "heading",
+      "props": {
+        "text": "Examples",
+        "level": "2",
+        "anchor": "examples"
+      }
+    },
+    {
+      "id": "n9",
+      "type": "prose",
+      "props": {
+        "markdown": "`data` has one row per period. `x` reads the period and `open`, `high`, `low` and `close` the four prices; `volume` is optional. Props stay serializable here (field names, a format preset and a date format as an object), so the chart renders in a server component. The price of lumber rises from $512 to $576 over 24 trading days, 15 of which close up and 9 down."
+      }
+    },
+    {
+      "id": "n10",
+      "type": "chart-example",
+      "props": {
+        "exampleId": "candlestick-chart/lumber-daily",
+        "defaultView": "preview",
+        "height": 292
+      }
+    },
+    {
+      "id": "n11",
+      "type": "heading",
+      "props": {
+        "text": "Reading a candle",
+        "level": "2",
+        "anchor": "candles"
+      }
+    },
+    {
+      "id": "n12",
+      "type": "prose",
+      "props": {
+        "markdown": "The wick runs from the low to the high and the body from the open to the close. Candles sit at even steps, one band per row, and a body is as wide as its band, at most 24 px; `padding` (default 0.4) is the share of a step left empty between two candles. A body is at least 1 px high, so a period that closed where it opened draws a flat line across its wick."
+      }
+    },
+    {
+      "id": "n13",
+      "type": "prose",
+      "props": {
+        "markdown": "Up and down differ in shape as well as in tone, so the direction never rests on colour alone. A close at or above the open is an up candle: a hollow body, the surface colour inside an outline in the gain tone. A close below the open is a down candle: a body filled with the loss tone. A period that closed exactly at its open counts as up. In forced-colors mode both tones become the system text colour, and the hollow and the filled body still tell the two apart."
+      }
+    },
+    {
+      "id": "n14",
+      "type": "heading",
+      "props": {
+        "text": "Legend",
+        "level": "2",
+        "anchor": "legend"
+      }
+    },
+    {
+      "id": "n15",
+      "type": "prose",
+      "props": {
+        "markdown": "The chart has no legend of its own. Compose [`Legend`](/docs/small-pieces) with the same tones, and give the up item `outline: true`: its swatch is then the surface inside a line in its tone, like a hollow candle, while the down item keeps the filled swatch. `count` adds the number of periods to each item."
+      }
+    },
+    {
+      "id": "n16",
+      "type": "chart-example",
+      "props": {
+        "exampleId": "candlestick-chart/with-legend",
+        "defaultView": "preview",
+        "height": 313
+      }
+    },
+    {
+      "id": "n17",
+      "type": "heading",
+      "props": {
+        "text": "Volume and the last close",
+        "level": "2",
+        "anchor": "volume"
+      }
+    },
+    {
+      "id": "n18",
+      "type": "prose",
+      "props": {
+        "markdown": "`volume` adds a strip of bars under the prices, one per candle, in the candle's tone at about a third of its strength. The strip takes a fifth of the plot, between 24 and 56 px, and a plot lower than 72 px has none. The bars are scaled to the largest volume and have no axis: the strip is labelled “Vol” at the left when the price axis is shown, and the figures are in the tooltip and the data table, written with `volumeFormat` (default `'number'`). The price axis, the grid and any marks you pass as children keep the pane above the strip. A row without a volume has no bar."
+      }
+    },
+    {
+      "id": "n19",
+      "type": "prose",
+      "props": {
+        "markdown": "`lastClose` (default true) rules a dotted line at the close of the last drawn candle and writes its value on a tag in the right margin, in the format of the price axis. The right margin grows to fit the tag. A last close outside an explicit `domain` has no line and no tag. `lastClose={false}` removes both, and the plot then reaches the right edge."
+      }
+    },
+    {
+      "id": "n20",
+      "type": "heading",
+      "props": {
+        "text": "Dates and categories",
+        "level": "2",
+        "anchor": "dates"
+      }
+    },
+    {
+      "id": "n21",
+      "type": "prose",
+      "props": {
+        "markdown": "Without `dateFormat`, `x` values are categories and are written as they are: “W36”, “Mon”, or whatever string your rows carry. Values must be unique; rows that repeat a period are drawn on top of each other, with a warning in development."
+      }
+    },
+    {
+      "id": "n22",
+      "type": "chart-example",
+      "props": {
+        "exampleId": "candlestick-chart/weekly",
+        "defaultView": "preview",
+        "height": 292
+      }
+    },
+    {
+      "id": "n23",
+      "type": "prose",
+      "props": {
+        "markdown": "With `dateFormat`, `x` is read as a date (a `Date`, epoch milliseconds or an ISO string) and written in that format, in UTC, on the axis, in the tooltip, in announcements and in the data table. It takes `'day'` (“Oct 19, 2026”), `'month'` (“Oct 2026”), `'auto'`, which picks by the distance between the first two rows, or any `Intl.DateTimeFormatOptions`, such as `{ month: 'short', day: 'numeric' }`. The locale comes from the nearest [`ChartsProvider`](/docs/hooks-and-providers). A value that is not a date is written as it is, with a warning in development."
+      }
+    },
+    {
+      "id": "n24",
+      "type": "prose",
+      "props": {
+        "markdown": "Dates change only how a period is written, not where it is drawn. One row is one candle at the next even step, so weekends, holidays and other days without trading leave no gap, and two rows a month apart are as close as two rows a day apart. The period axis labels every period and drops the labels that would overlap; `axis` takes a number of ticks or `'none'`. `label` names the periods yourself in the tooltip, the announcements and the data table; the axis keeps the date in `dateFormat` (or `x` as it is without one), and `axisFormat` takes a function of the period for the axis."
+      }
+    },
+    {
+      "id": "n25",
+      "type": "heading",
+      "props": {
+        "text": "Price scale and formats",
+        "level": "2",
+        "anchor": "scale"
+      }
+    },
+    {
+      "id": "n26",
+      "type": "prose",
+      "props": {
+        "markdown": "The price domain covers every low and high and ends on round tick values. It does not include zero: a price that moves between 500 and 600 would be flat on a scale from zero. `domain` sets it yourself, for example to give two charts the same scale; a wick or a body beyond it is cut at the edge of the pane. `valueAxis` takes a number of ticks, a list of values or `'none'`, and `grid={false}` removes the lines at the ticks."
+      }
+    },
+    {
+      "id": "n27",
+      "type": "prose",
+      "props": {
+        "markdown": "`format` (default `'number'`) writes the prices in the tooltip, the announcements and the data table. `valueAxisFormat` writes the price axis and the last close, and defaults to `format`. Here the axis writes whole dollars and the tooltip cents, the scale is fixed at $130 to $170, and the last close is off. See [formatting](/docs/formatting)."
+      }
+    },
+    {
+      "id": "n28",
+      "type": "chart-example",
+      "props": {
+        "exampleId": "candlestick-chart/fixed-domain",
+        "defaultView": "preview",
+        "height": 292
+      }
+    },
+    {
+      "id": "n29",
+      "type": "prose",
+      "props": {
+        "markdown": "The chart is 280 px high by default; `height` or `aspectRatio` change it. The candles and the volume bars keep the library's entry animation, which is off when the reader prefers reduced motion."
+      }
+    },
+    {
+      "id": "n30",
+      "type": "heading",
+      "props": {
+        "text": "Rows that are not drawn",
+        "level": "2",
+        "anchor": "skipped"
+      }
+    },
+    {
+      "id": "n31",
+      "type": "prose",
+      "props": {
+        "markdown": "A row whose open, high, low or close is missing or not a number keeps its place on the axis, but draws no candle and no volume bar, is not a point and is no stop for the keyboard, with a warning in development. In the data table it keeps its row, with empty price cells. A high below the open or the close, or a low above them, is moved to the edge of the body, with a warning in development, so the wick always covers the body. An empty `data` shows the “No data” message."
+      }
+    },
+    {
+      "id": "n32",
+      "type": "heading",
+      "props": {
+        "text": "Props",
+        "level": "2",
+        "anchor": "props"
+      }
+    },
+    {
+      "id": "n33",
+      "type": "props-table",
+      "props": {
+        "symbol": "CandlestickChart"
+      }
+    },
+    {
+      "id": "n34",
+      "type": "heading",
+      "props": {
+        "text": "Points and the tooltip",
+        "level": "2",
+        "anchor": "points"
+      }
+    },
+    {
+      "id": "n35",
+      "type": "prose",
+      "props": {
+        "markdown": "Each drawn candle is one point, in data order. Its id is the `id` accessor or the data index. In `onSelect`, `onActiveChange` and a `tooltip` function, `point.datum` is your row. The pointer activates the candle whose column it is in, at any height of the chart, the volume strip included."
+      }
+    },
+    {
+      "id": "n36",
+      "type": "prose",
+      "props": {
+        "markdown": "The default tooltip shows the period, then the open, the high, the low and the close, each with its name, and the volume when the chart has one. The close is in the candle's tone; the other figures are not toned."
+      }
+    },
+    {
+      "id": "n37",
+      "type": "heading",
+      "props": {
+        "text": "Keyboard and screen readers",
+        "level": "2",
+        "anchor": "keyboard"
+      }
+    },
+    {
+      "id": "n38",
+      "type": "prose",
+      "props": {
+        "markdown": "The chart is a single tab stop. Tabbing in shows the first candle with its tooltip and announces it. Arrow keys move between candles, `Home` and `End` jump to the first and last, `Enter` or `Space` selects the active candle when the chart has `onSelect`, and `Esc` clears the active candle."
+      }
+    },
+    {
+      "id": "n39",
+      "type": "prose",
+      "props": {
+        "markdown": "Screen readers get the chart title and description, then an announcement for each candle the keyboard moves to, such as “1 of 24, Oct 19, open $512, high $523, low $506, close $520, volume 380”: the position, the period, the four prices and, when the chart has one, the volume. The direction is not announced as a word; it follows from the open and the close, which are both read. A visually hidden data table follows the chart, one row per data row: the period, the open, the high, the low, the close and, with `volume`, the volume."
+      }
+    },
+    {
+      "id": "n40",
+      "type": "prose",
+      "props": {
+        "markdown": "`dataTable` takes `false` to remove the table, or `{ caption, columns }` to set the caption and rename the headers. A header taken from a string field keeps the field name in sentence case. The words have English fallbacks and can be translated with the `open`, `high`, `low`, `close`, `volume`, `candle`, `candleVolume`, `volumeAxis`, `headerPeriod`, `headerDate` and `noData` keys of [`ChartsProvider` messages](/docs/hooks-and-providers)."
+      }
+    },
+    {
+      "id": "n41",
+      "type": "prose",
+      "props": {
+        "markdown": "The full model is in the [accessibility guide](https://github.com/mwadon/tally-charts/blob/main/docs/a11y.md)."
+      }
+    }
+  ]
+}

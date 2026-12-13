@@ -117,4 +117,19 @@ describe('<Legend>', () => {
     expect(swatch(2)?.style.getPropertyValue('--_ch-swatch-color')).toBe('var(--ch-seq-3)')
     expect(swatch(2)).not.toHaveAttribute('data-ch-colored')
   })
+
+  it('outlines a swatch on request', () => {
+    render(
+      <Legend
+        items={[
+          { label: 'Closed up', tone: 'gain', outline: true },
+          { label: 'Closed down', tone: 'loss' },
+        ]}
+      />,
+    )
+    const [up, down] = screen.getAllByRole('listitem').map((li) => li.querySelector('.ch-swatch'))
+    expect(up).toHaveAttribute('data-ch-outline', 'true')
+    expect(up).toHaveAttribute('data-ch-tone', 'gain')
+    expect(down).not.toHaveAttribute('data-ch-outline')
+  })
 })

@@ -4028,6 +4028,304 @@
         },
         {
           "kind": "Function",
+          "canonicalReference": "tally-charts!CandlestickChart:function(1)",
+          "docComment": "",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export declare function CandlestickChart<D>(input: "
+            },
+            {
+              "kind": "Reference",
+              "text": "CandlestickChartProps",
+              "canonicalReference": "tally-charts!CandlestickChartProps:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<D>"
+            },
+            {
+              "kind": "Content",
+              "text": "): "
+            },
+            {
+              "kind": "Content",
+              "text": "import(\"react\")."
+            },
+            {
+              "kind": "Reference",
+              "text": "JSX.Element",
+              "canonicalReference": "@types/react!React.JSX.Element:interface"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "returnTypeTokenRange": {
+            "startIndex": 4,
+            "endIndex": 6
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "{ data, x, open, high, low, close, volume, id, label, dateFormat, domain, lastClose, format, volumeFormat, axis, axisFormat, valueAxis, valueAxisFormat, grid, padding, margin, height, children, dataTable, tooltip, ...chart }",
+              "parameterTypeTokenRange": {
+                "startIndex": 0,
+                "endIndex": 0
+              },
+              "isOptional": false
+            },
+            {
+              "parameterName": "input",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 3
+              },
+              "isOptional": false
+            }
+          ],
+          "typeParameters": [
+            {
+              "typeParameterName": "D",
+              "constraintTokenRange": {
+                "startIndex": 0,
+                "endIndex": 0
+              },
+              "defaultTypeTokenRange": {
+                "startIndex": 0,
+                "endIndex": 0
+              }
+            }
+          ],
+          "name": "CandlestickChart"
+        },
+        {
+          "kind": "TypeAlias",
+          "canonicalReference": "tally-charts!CandlestickChartProps:type",
+          "docComment": "",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "type CandlestickChartProps<D> = "
+            },
+            {
+              "kind": "Reference",
+              "text": "ChartName",
+              "canonicalReference": "tally-charts!ChartName:type"
+            },
+            {
+              "kind": "Content",
+              "text": " & "
+            },
+            {
+              "kind": "Reference",
+              "text": "ChartPassThroughProps",
+              "canonicalReference": "tally-charts!ChartPassThroughProps:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<D> & {\n  data: readonly D[];\n  x: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Accessor",
+              "canonicalReference": "tally-charts!Accessor:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<D, "
+            },
+            {
+              "kind": "Reference",
+              "text": "TimeInput",
+              "canonicalReference": "tally-charts!TimeInput:type"
+            },
+            {
+              "kind": "Content",
+              "text": ">;\n  open: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Accessor",
+              "canonicalReference": "tally-charts!Accessor:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<D, number>;\n  high: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Accessor",
+              "canonicalReference": "tally-charts!Accessor:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<D, number>;\n  low: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Accessor",
+              "canonicalReference": "tally-charts!Accessor:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<D, number>;\n  close: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Accessor",
+              "canonicalReference": "tally-charts!Accessor:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<D, number>;\n  volume?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Accessor",
+              "canonicalReference": "tally-charts!Accessor:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<D, number>;\n  id?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Accessor",
+              "canonicalReference": "tally-charts!Accessor:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<D, "
+            },
+            {
+              "kind": "Reference",
+              "text": "Id",
+              "canonicalReference": "tally-charts!Id:type"
+            },
+            {
+              "kind": "Content",
+              "text": ">;\n  label?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Accessor",
+              "canonicalReference": "tally-charts!Accessor:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<D, string>;\n  dateFormat?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "DateFormatSpec",
+              "canonicalReference": "tally-charts!DateFormatSpec:type"
+            },
+            {
+              "kind": "Content",
+              "text": ";\n  domain?: readonly [number, number];\n  lastClose?: boolean;\n  format?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "FormatSpec",
+              "canonicalReference": "tally-charts!FormatSpec:type"
+            },
+            {
+              "kind": "Content",
+              "text": ";\n  volumeFormat?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "FormatSpec",
+              "canonicalReference": "tally-charts!FormatSpec:type"
+            },
+            {
+              "kind": "Content",
+              "text": ";\n  axis?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "TickSpec",
+              "canonicalReference": "tally-charts!TickSpec:type"
+            },
+            {
+              "kind": "Content",
+              "text": " | 'none';\n  axisFormat?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "AxisFormat",
+              "canonicalReference": "tally-charts!AxisFormat:type"
+            },
+            {
+              "kind": "Content",
+              "text": ";\n  valueAxis?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "TickSpec",
+              "canonicalReference": "tally-charts!TickSpec:type"
+            },
+            {
+              "kind": "Content",
+              "text": " | 'none';\n  valueAxisFormat?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "AxisFormat",
+              "canonicalReference": "tally-charts!AxisFormat:type"
+            },
+            {
+              "kind": "Content",
+              "text": ";\n  grid?: boolean;\n  padding?: number;\n  dataTable?: boolean | "
+            },
+            {
+              "kind": "Reference",
+              "text": "DataTableOptions",
+              "canonicalReference": "tally-charts!DataTableOptions:interface"
+            },
+            {
+              "kind": "Content",
+              "text": ";\n  tooltip?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "ChartTooltip",
+              "canonicalReference": "tally-charts!ChartTooltip:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<D>;\n}"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "releaseTag": "Public",
+          "name": "CandlestickChartProps",
+          "typeParameters": [
+            {
+              "typeParameterName": "D",
+              "constraintTokenRange": {
+                "startIndex": 0,
+                "endIndex": 0
+              },
+              "defaultTypeTokenRange": {
+                "startIndex": 0,
+                "endIndex": 0
+              }
+            }
+          ],
+          "typeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 43
+          }
+        },
+        {
+          "kind": "Function",
           "canonicalReference": "tally-charts!Chart:function(1)",
           "docComment": "",
           "excerptTokens": [
@@ -4842,6 +5140,60 @@
             },
             {
               "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!ChartMessages#candle:member",
+              "docComment": "/**\n * A CandlestickChart candle read aloud. Placeholders: `{label}`, `{open}`, `{high}`, `{low}`, `{close}`.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "candle: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "candle",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!ChartMessages#candleVolume:member",
+              "docComment": "/**\n * Added to `candle`, after a comma, when the chart has a volume. Placeholder: `{value}`.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "candleVolume: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "candleVolume",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
               "canonicalReference": "tally-charts!ChartMessages#chartRole:member",
               "docComment": "/**\n * What a screen reader calls an interactive chart (`aria-roledescription`).\n */\n",
               "excerptTokens": [
@@ -4862,6 +5214,33 @@
               "isOptional": false,
               "releaseTag": "Public",
               "name": "chartRole",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!ChartMessages#close:member",
+              "docComment": "/**\n * As `open`, for the closing price.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "close: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "close",
               "propertyTypeTokenRange": {
                 "startIndex": 1,
                 "endIndex": 2
@@ -6030,6 +6409,33 @@
             },
             {
               "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!ChartMessages#high:member",
+              "docComment": "/**\n * As `open`, for the highest price.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "high: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "high",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
               "canonicalReference": "tally-charts!ChartMessages#keyboardHint:member",
               "docComment": "/**\n * Read when a chart takes keyboard focus. An empty string removes the hint.\n */\n",
               "excerptTokens": [
@@ -6462,6 +6868,33 @@
             },
             {
               "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!ChartMessages#low:member",
+              "docComment": "/**\n * As `open`, for the lowest price.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "low: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "low",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
               "canonicalReference": "tally-charts!ChartMessages#milestone:member",
               "docComment": "/**\n * What a GanttChart milestone is called when read aloud and in the data table.\n */\n",
               "excerptTokens": [
@@ -6671,6 +7104,33 @@
               "isOptional": false,
               "releaseTag": "Public",
               "name": "onPlan",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!ChartMessages#open:member",
+              "docComment": "/**\n * A CandlestickChart price in the tooltip, and its data-table column when the accessor is a function.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "open: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "open",
               "propertyTypeTokenRange": {
                 "startIndex": 1,
                 "endIndex": 2
@@ -7454,6 +7914,60 @@
               "isOptional": false,
               "releaseTag": "Public",
               "name": "valueBelow",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!ChartMessages#volume:member",
+              "docComment": "/**\n * As `open`, for the traded volume.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "volume: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "volume",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!ChartMessages#volumeAxis:member",
+              "docComment": "/**\n * The label left of a CandlestickChart's volume strip.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "volumeAxis: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "volumeAxis",
               "propertyTypeTokenRange": {
                 "startIndex": 1,
                 "endIndex": 2
@@ -13782,6 +14296,33 @@
               "isOptional": true,
               "releaseTag": "Public",
               "name": "marker",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "tally-charts!LegendItem#outline:member",
+              "docComment": "/**\n * An outlined swatch: the surface inside a line in the tone, e.g. for the hollow up candles of\n * a CandlestickChart. Not with shape 'line' or a `fill` other than 'solid'.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "outline?: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "boolean"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": true,
+              "releaseTag": "Public",
+              "name": "outline",
               "propertyTypeTokenRange": {
                 "startIndex": 1,
                 "endIndex": 2

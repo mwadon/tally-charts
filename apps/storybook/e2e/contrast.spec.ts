@@ -431,3 +431,128 @@ for (const [id, expected] of Object.entries(BULLET_MARKS)) {
     })
   }
 }
+
+// CandlestickChart marks: up and down differ by shape, so both must be visible on the surface.
+// The wick and the body's stroke (the whole of a hollow up candle) and the fill of a down body
+// keep 3:1 against the surface; the last close's dotted line keeps 3:1 against the surface and
+// the text on its tag 4.5:1 against the tag. Every story declares how many candles it draws, so
+// the check cannot pass on nothing.
+const CANDLE_MARKS: Record<string, { up: number; down: number }> = {
+  'charts-candlestickchart--light': { up: 15, down: 9 },
+  'charts-candlestickchart--dark': { up: 15, down: 9 },
+  'charts-candlestickchart--narrow': { up: 15, down: 9 },
+  'charts-candlestickchart--plain': { up: 5, down: 3 },
+  'charts-candlestickchart--gaps': { up: 3, down: 1 },
+}
+
+test('every candlestick story is in the mark contrast check', () => {
+  expect(STORIES.filter((id) => id.startsWith('charts-candlestickchart--')).sort()).toEqual(
+    Object.keys(CANDLE_MARKS).sort(),
+  )
+})
+
+for (const [id, expected] of Object.entries(CANDLE_MARKS)) {
+  for (const theme of THEMELESS.has(id) ? (['light', 'dark'] as const) : [undefined]) {
+    test(`${id}${theme ? ` (${theme})` : ''} candles and the last close keep their contrast`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await open(page, id, theme)
+      const marks = await page.evaluate(() => {
+        const root = document.querySelector('#storybook-root') as Element
+        const paint = (el: Element | null) => {
+          if (!el) return null
+          const style = getComputedStyle(el)
+          const box = el.getBoundingClientRect()
+          return {
+            fill: style.fill,
+            stroke: style.stroke,
+            strokeWidth: Number.parseFloat(style.strokeWidth),
+            opacity: Number.parseFloat(style.opacity),
+            width: box.width,
+            height: box.height,
+          }
+        }
+        return {
+          candles: [...root.querySelectorAll('[data-ch-part="candle"]')].map((el) => ({
+            direction: el.getAttribute('data-ch-direction'),
+            opacity: Number.parseFloat(getComputedStyle(el).opacity),
+            wick: paint(el.querySelector('[data-ch-part="candle-wick"]')),
+            body: paint(el.querySelector('[data-ch-part="candle-body"]')),
+          })),
+          lines: [...root.querySelectorAll('[data-ch-part="candle-last-line"]')].map(paint),
+          tags: [...root.querySelectorAll('[data-ch-part="candle-last-tag"]')].map((el) => ({
+            rect: paint(el.querySelector('rect')),
+            text: paint(el.querySelector('text')),
+            label: el.querySelector('text')?.textContent ?? '',
+          })),
+          // The story's surface as the chart computes it: a probe painted with --ch-surface.
+          surface: (() => {
+            const chart = root.querySelector('[data-ch-root]') as Element
+            const probe = document.createElement('span')
+            probe.style.color = 'var(--ch-surface)'
+            chart.append(probe)
+            const color = getComputedStyle(probe).color
+            probe.remove()
+            return color
+          })(),
+        }
+      })
+      // contrastOf reads anything it cannot parse (e.g. `none`) as black, so every colour it is
+      // given must first be a real, opaque sRGB colour: a mark that lost its paint fails here.
+      const rgb = (color: string) => {
+        const m = /^(rgba?|color)\((.*)\)$/.exec(color)
+        if (!m || (m[1] === 'color' && !/^srgb\s/.test(m[2] ?? ''))) return null
+        const v = (m[2] ?? '').replace(/^srgb\s/, '').match(/-?[\d.]+(?:e[+-]?\d+)?/gi)
+        if (!v || v.length < 3) return null
+        const alpha = v[3] === undefined ? 1 : Number(v[3])
+        if (alpha < 1) return null
+        const scale = m[1] === 'color' ? 255 : 1
+        return v.slice(0, 3).map((c) => Math.round(Number(c) * scale))
+      }
+      const surface = rgb(marks.surface)
+      expect(surface, `surface ${marks.surface} is a colour`).not.toBeNull()
+      const failures: string[] = []
+      const need = (what: string, a: string, b: string, least: number) => {
+        expect(rgb(a), `${what}: ${a} is an opaque colour`).not.toBeNull()
+        expect(rgb(b), `${what}: ${b} is an opaque colour`).not.toBeNull()
+        const ratio = contrastOf(a, b)
+        if (!(ratio >= least)) failures.push(`${what}: ${a} on ${b} is ${ratio.toFixed(2)}:1`)
+      }
+
+      expect(marks.candles.filter((c) => c.direction === 'up')).toHaveLength(expected.up)
+      expect(marks.candles.filter((c) => c.direction === 'down')).toHaveLength(expected.down)
+      for (const candle of marks.candles) {
+        const { wick, body, direction } = candle
+        if (!wick || !body) throw new Error('a candle without a wick or a body')
+        expect(candle.opacity).toBe(1)
+        expect(wick.height, 'the wick is drawn').toBeGreaterThan(0)
+        expect(body.width, 'the body is drawn').toBeGreaterThan(0)
+        expect(wick.strokeWidth).toBeGreaterThanOrEqual(1)
+        expect(body.strokeWidth).toBeGreaterThanOrEqual(1)
+        need(`${direction} wick on the surface`, wick.stroke, marks.surface, 3)
+        need(`${direction} body stroke on the surface`, body.stroke, marks.surface, 3)
+        if (direction === 'up') {
+          // Hollow: the body is the surface inside its stroke.
+          expect(rgb(body.fill), `up body fill ${body.fill}`).toEqual(surface)
+        } else {
+          need('down body fill on the surface', body.fill, marks.surface, 3)
+        }
+      }
+
+      // The last close: one dotted line and one tag in every story.
+      expect(marks.lines).toHaveLength(1)
+      expect(marks.tags).toHaveLength(1)
+      const [line] = marks.lines
+      const [tag] = marks.tags
+      if (!line || !tag?.rect || !tag.text) throw new Error('no last close to measure')
+      expect(line.strokeWidth).toBeGreaterThanOrEqual(1)
+      need('last close line on the surface', line.stroke, marks.surface, 3)
+      expect(tag.label).not.toBe('')
+      expect(tag.rect.width, 'the tag is drawn').toBeGreaterThan(0)
+      need('last close tag on the surface', tag.rect.fill, marks.surface, 3)
+      need('last close text on its tag', tag.text.fill, tag.rect.fill, 4.5)
+      expect(failures).toEqual([])
+    })
+  }
+}

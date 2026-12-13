@@ -334,7 +334,11 @@
 [data-ch-part="bullet-band"],
 [data-ch-part="bullet-outline"],
 [data-ch-part="bullet-forecast"],
-[data-ch-part="bullet-target"] {
+[data-ch-part="bullet-target"],
+[data-ch-part="candle"],
+[data-ch-part="candle-volume"],
+[data-ch-part="candle-baseline"],
+[data-ch-part="candle-last"] {
   pointer-events: none;
 }
 
@@ -447,7 +451,9 @@
 
 [data-ch-animate="true"] [data-ch-part="area"],
 [data-ch-animate="true"] [data-ch-part="funnel-area"],
-[data-ch-animate="true"] [data-ch-part="donut-slice"] {
+[data-ch-animate="true"] [data-ch-part="donut-slice"],
+[data-ch-animate="true"] [data-ch-part="candles"],
+[data-ch-animate="true"] [data-ch-part="candle-volumes"] {
   animation: ch-fade var(--ch-duration) var(--ch-ease) both;
 }
 
@@ -554,7 +560,8 @@
 [data-ch-part="gantt-heading-rule"],
 [data-ch-part="grid-line"],
 [data-ch-part="funnel-guide"],
-[data-ch-part="donut-rule"] {
+[data-ch-part="donut-rule"],
+[data-ch-part="candle-baseline"] {
   stroke: var(--ch-grid);
   stroke-width: 1;
 }
@@ -930,6 +937,47 @@
   fill: color-mix(in srgb, var(--ch-loss) var(--ch-tone-text-mix), var(--ch-ink));
 }
 
+/* ---------- Candlestick ---------- */
+/* Up and down differ in shape as well as tone: an up candle is hollow (a surface body with a
+   stroke in its tone), a down candle is filled. The wick and the stroke share one width. The
+   volume bars repeat the tone at about a third of its strength, mixed rather than made
+   transparent so a dimmed bar still fades. */
+[data-ch-part="candle-wick"],
+[data-ch-part="candle-body"] {
+  stroke: var(--_ch-swatch-color);
+  stroke-width: 1.5px;
+}
+
+[data-ch-part="candle-body"] {
+  fill: color-mix(in srgb, var(--_ch-swatch-color) 100%, transparent);
+}
+
+[data-ch-part="candle"][data-ch-direction="up"] [data-ch-part="candle-body"] {
+  fill: var(--ch-surface);
+}
+
+[data-ch-part="candle-volume"] {
+  fill: color-mix(in srgb, var(--_ch-swatch-color) 35%, var(--ch-surface));
+}
+
+/* The last close: a dotted ink line across the prices and its value on an ink tag in the margin. */
+[data-ch-part="candle-last-line"] {
+  stroke: var(--ch-ink);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+[data-ch-part="candle-last-tag"] rect {
+  fill: var(--ch-ink);
+}
+
+[data-ch-part="candle-last-tag"] text {
+  fill: var(--ch-surface);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Tooltip pill ---------- */
 /* As wide as the content (not the space left of the anchor), capped at the chart width by an
    inline max-width; past that the pill wraps between, and then inside, its segments. */
@@ -1128,6 +1176,12 @@
 [data-ch-part="legend-swatch"][data-ch-tone="accent-soft"]:not([data-ch-shape="line"]) {
   box-shadow: inset 0 0 0 1px
     color-mix(in srgb, var(--_ch-swatch-color) var(--ch-tone-text-mix), var(--ch-ink));
+}
+
+/* An outlined swatch: the surface inside a line in the tone, like a hollow candle. */
+[data-ch-part="legend-swatch"][data-ch-outline="true"] {
+  background: var(--ch-surface);
+  box-shadow: inset 0 0 0 1.5px var(--_ch-swatch-color);
 }
 
 /* ---------- Small UI pieces ---------- */
@@ -2484,6 +2538,27 @@
   [data-ch-part="bullet-key-item"][data-ch-kind="target"] rect {
     fill: CanvasText;
     stroke: Canvas;
+  }
+
+  /* Both tones are CanvasText here, so the hollow and the filled body carry up and down. The tag
+     turns into a bordered Canvas box, since forced colors paint every svg text in CanvasText. */
+  [data-ch-part="candle"][data-ch-direction="up"] [data-ch-part="candle-body"] {
+    fill: Canvas;
+  }
+
+  [data-ch-part="candle-volume"] {
+    fill: GrayText;
+  }
+
+  [data-ch-part="candle-last-tag"] rect {
+    fill: Canvas;
+    stroke: CanvasText;
+    stroke-width: 1px;
+  }
+
+  [data-ch-part="legend-swatch"][data-ch-outline="true"] {
+    background: Canvas;
+    box-shadow: inset 0 0 0 1.5px CanvasText;
   }
 
   [data-ch-part="runway-row"][data-ch-selected="true"] {

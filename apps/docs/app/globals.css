@@ -1624,6 +1624,28 @@ tbody th {
   fill: var(--ch-ink);
 }
 
+/* Candles: a down candle is a filled body on a wick in the loss tone, an up candle a hollow
+   body, the surface inside a line in the gain tone, as CandlestickChart draws them. */
+.ct-wick-loss,
+.ct-wick-gain {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.ct-wick-loss {
+  stroke: var(--ch-loss);
+}
+
+.ct-wick-gain {
+  stroke: var(--ch-gain);
+}
+
+.ct-hollow {
+  fill: var(--docs-tint);
+  stroke: var(--ch-gain);
+  stroke-width: 1.5;
+}
+
 /* A planned amount, hatched: an outline and diagonal strokes in the accent. */
 .ct-hatch {
   fill: none;

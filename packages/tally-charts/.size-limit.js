@@ -91,6 +91,14 @@ export default [
     gzip: true,
   },
   {
+    name: 'CandlestickChart',
+    path: 'dist/index.js',
+    import: '{ CandlestickChart }',
+    ignore: ['react', 'react-dom'],
+    limit: '15 KB',
+    gzip: true,
+  },
+  {
     name: 'RankedBars',
     path: 'dist/index.js',
     import: '{ RankedBars }',

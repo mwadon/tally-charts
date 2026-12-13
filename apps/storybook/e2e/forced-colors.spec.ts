@@ -775,6 +775,85 @@ for (const colorScheme of ['light', 'dark'] as const) {
       })
     }
 
+    test(`candles stay hollow and filled, the last close keeps its tag, the legend its outline (${colorScheme})`, async ({
+      page,
+    }) => {
+      await openForced(page, 'charts-candlestickchart--light', colorScheme)
+      const { canvas, resolve, isRealColor } = await colorHelpers(page)
+      const root = '#storybook-root'
+      const canvasRgba = await resolve(canvas)
+      const canvasText = await resolve(await systemColor(page, 'CanvasText'))
+      expect(canvasText).not.toEqual(canvasRgba)
+      const read = (selector: string) =>
+        page.locator(`${root} ${selector}`).evaluateAll((els) =>
+          els.map((el) => {
+            const style = getComputedStyle(el)
+            return {
+              direction: el.closest('[data-ch-direction]')?.getAttribute('data-ch-direction'),
+              fill: style.fill,
+              stroke: style.stroke,
+              strokeWidth: Number.parseFloat(style.strokeWidth),
+            }
+          }),
+        )
+
+      // Both tones are CanvasText, so the shape carries the direction: an up body is Canvas
+      // inside a CanvasText stroke, a down body is CanvasText all through.
+      const bodies = await read('[data-ch-part="candle-body"]')
+      expect(bodies.filter((b) => b.direction === 'up')).toHaveLength(15)
+      expect(bodies.filter((b) => b.direction === 'down')).toHaveLength(9)
+      for (const body of bodies) {
+        expect(await resolve(body.stroke)).toEqual(canvasText)
+        expect(body.strokeWidth).toBeGreaterThanOrEqual(1)
+        expect(await resolve(body.fill)).toEqual(body.direction === 'up' ? canvasRgba : canvasText)
+      }
+      const wicks = await read('[data-ch-part="candle-wick"]')
+      expect(wicks).toHaveLength(24)
+      for (const wick of wicks) {
+        expect(await resolve(wick.stroke)).toEqual(canvasText)
+        expect(wick.strokeWidth).toBeGreaterThanOrEqual(1)
+      }
+      // The volume bars stay visible.
+      const volumes = await read('[data-ch-part="candle-volume"]')
+      expect(volumes).toHaveLength(24)
+      for (const bar of volumes) expect(await isRealColor(bar.fill)).toBe(true)
+
+      // The last close: a line, and a Canvas tag with a CanvasText border and CanvasText text.
+      const [line] = await read('[data-ch-part="candle-last-line"]')
+      expect(await isRealColor(line?.stroke ?? 'none')).toBe(true)
+      const [tag] = await read('[data-ch-part="candle-last-tag"] rect')
+      expect(await resolve(tag?.fill ?? 'none')).toEqual(canvasRgba)
+      expect(await resolve(tag?.stroke ?? 'none')).toEqual(canvasText)
+      expect(tag?.strokeWidth).toBeGreaterThanOrEqual(1)
+      const [tagText] = await read('[data-ch-part="candle-last-tag"] text')
+      expect(await resolve(tagText?.fill ?? 'none')).toEqual(canvasText)
+
+      // The legend: the hollow swatch is Canvas inside a CanvasText line, the filled one
+      // CanvasText, so the two still tell up from down.
+      const swatches = await page
+        .locator(`${root} [data-ch-part="legend-swatch"]`)
+        .evaluateAll((els) =>
+          els.map((el) => {
+            const style = getComputedStyle(el)
+            return {
+              outline: el.getAttribute('data-ch-outline') === 'true',
+              background: style.backgroundColor,
+              shadow: style.boxShadow,
+            }
+          }),
+        )
+      expect(swatches.map((s) => s.outline)).toEqual([true, false])
+      const [hollow, filled] = swatches
+      if (!hollow || !filled) throw new Error('no legend swatches')
+      expect(await resolve(hollow.background)).toEqual(canvasRgba)
+      // The computed shadow is "<colour> 0px 0px 0px 1.5px inset".
+      const ring = /^(.+?) 0px 0px 0px 1\.5px inset$/.exec(hollow.shadow)
+      expect(ring, `hollow swatch shadow ${hollow.shadow}`).not.toBeNull()
+      expect(await resolve(ring?.[1] ?? 'none')).toEqual(canvasText)
+      expect(await resolve(filled.background)).toEqual(canvasText)
+      expect(await resolve(filled.background)).not.toEqual(await resolve(hollow.background))
+    })
+
     test('heatmap levels differ by border width and keep a focus ring', async ({ page }) => {
       await openForced(page, 'reference-where-it-leaks--light', colorScheme)
       const borders = await page

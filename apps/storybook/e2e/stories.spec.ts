@@ -468,6 +468,112 @@ test('the bullet chart reads a forecast below the value and lower-is-better rows
   expect(levels).toEqual(['3', '2', '1', '3', '2', '1', '3', '2', '1', '3', '2', '1'])
 })
 
+test('the candlestick chart walks its candles and announces the period, the four prices and the volume', async ({
+  page,
+}) => {
+  await open(page, 'charts-candlestickchart--light')
+  const chart = page.getByRole('figure', { name: 'Lumber price per thousand board feet, daily' })
+  const candles = chart.locator('[data-ch-part="candle"]')
+  await expect(candles).toHaveCount(24)
+  await expect(chart.locator('[data-ch-part="candle"][data-ch-direction="up"]')).toHaveCount(15)
+  await expect(chart.locator('[data-ch-part="candle"][data-ch-direction="down"]')).toHaveCount(9)
+  await page.keyboard.press('Tab')
+  await expect(chart.getByRole('application')).toBeFocused()
+  const live = chart.locator('[aria-live]')
+  const tooltip = page.locator('[data-ch-part="tooltip"]')
+  const active = chart.locator('[data-ch-part="candle"][data-ch-active="true"]')
+  const dimmed = chart.locator('[data-ch-part="candle"][data-ch-dimmed="true"]')
+  const first = '1 of 24, Oct 19, open $512, high $523, low $506, close $520, volume 380'
+  const last = '24 of 24, Nov 19, open $570, high $578, low $564, close $576, volume 190'
+  await expect(live).toHaveText(first)
+  await expect(tooltip).toContainText('Oct 19')
+  await expect(tooltip).toContainText('$520')
+  // The active candle is marked and every other one dims, with its volume bar.
+  await expect(active).toHaveCount(1)
+  await expect(candles.nth(0)).toHaveAttribute('data-ch-active', 'true')
+  await expect(dimmed).toHaveCount(23)
+  await expect(chart.locator('[data-ch-part="candle-volume"][data-ch-dimmed="true"]')).toHaveCount(
+    23,
+  )
+  await page.keyboard.press('ArrowRight')
+  await expect(live).toHaveText(
+    '2 of 24, Oct 20, open $520, high $526, low $518, close $524, volume 290',
+  )
+  await page.keyboard.press('ArrowRight')
+  // A day that closes below its open: the direction is in the open and the close, and in the shape.
+  await expect(live).toHaveText(
+    '3 of 24, Oct 21, open $524, high $527, low $518, close $520, volume 200',
+  )
+  await expect(active).toHaveAttribute('data-ch-direction', 'down')
+  await expect(candles.nth(2)).toHaveAttribute('data-ch-active', 'true')
+  await expect(dimmed).toHaveCount(23)
+  await page.keyboard.press('ArrowLeft')
+  await expect(live).toHaveText(
+    '2 of 24, Oct 20, open $520, high $526, low $518, close $524, volume 290',
+  )
+  await page.keyboard.press('End')
+  await expect(live).toHaveText(last)
+  await expect(candles.nth(23)).toHaveAttribute('data-ch-active', 'true')
+  await expect(tooltip).toContainText('Nov 19')
+  await page.keyboard.press('Home')
+  await expect(live).toHaveText(first)
+  await page.keyboard.press('Escape')
+  await expect(tooltip).toHaveCount(0)
+  await expect(active).toHaveCount(0)
+  await expect(dimmed).toHaveCount(0)
+})
+
+test('a candlestick row without prices keeps its place and is not a stop; a flat day is a 1 px body', async ({
+  page,
+}) => {
+  await open(page, 'charts-candlestickchart--gaps')
+  const chart = page.getByRole('figure', { name: 'Diesel price in cents per litre, this week' })
+  // Five periods on the axis, four candles, four hit areas, four volume bars.
+  const ticks = chart.locator('[data-ch-part="axis"][data-ch-side="bottom"] text')
+  await expect(ticks).toHaveText(['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])
+  const candles = chart.locator('[data-ch-part="candle"]')
+  await expect(candles).toHaveCount(4)
+  await expect(chart.locator('[data-ch-part="bar-hit"]')).toHaveCount(4)
+  await expect(chart.locator('[data-ch-part="candle-volume"]')).toHaveCount(4)
+  // Wednesday's column is empty: Thursday's candle is two steps from Tuesday's.
+  const xs = await chart
+    .locator('[data-ch-part="candle-wick"]')
+    .evaluateAll((els) => els.map((el) => Number(el.getAttribute('x1'))))
+  const [mon = 0, tue = 0, thu = 0, fri = 0] = xs
+  const step = tue - mon
+  expect(step).toBeGreaterThan(0)
+  expect(thu - tue).toBeCloseTo(2 * step, 3)
+  expect(fri - thu).toBeCloseTo(step, 3)
+  // Tuesday opens and closes at 91: an up candle with a body 1 px high.
+  const tuesday = candles.nth(1)
+  await expect(tuesday).toHaveAttribute('data-ch-direction', 'up')
+  expect(Number(await tuesday.locator('[data-ch-part="candle-body"]').getAttribute('height'))).toBe(
+    1,
+  )
+
+  // Four points: the keys go from Tuesday straight to Thursday.
+  await page.keyboard.press('Tab')
+  await expect(chart.getByRole('application')).toBeFocused()
+  const live = chart.locator('[aria-live]')
+  await expect(live).toHaveText('1 of 4, Mon, open 88, high 92, low 86, close 91, volume 120')
+  await page.keyboard.press('ArrowRight')
+  await expect(live).toHaveText('2 of 4, Tue, open 91, high 94, low 90, close 91, volume 80')
+  await page.keyboard.press('ArrowRight')
+  await expect(live).toHaveText('3 of 4, Thu, open 91, high 91.5, low 84, close 85, volume 210')
+  await page.keyboard.press('End')
+  await expect(live).toHaveText('4 of 4, Fri, open 85, high 97, low 85, close 96.5, volume 260')
+  // The data table keeps Wednesday's row; an empty cell is a dash read as "no value".
+  const rows = await chart
+    .locator('table tbody tr')
+    .evaluateAll((trs) =>
+      trs.map((tr) => [...tr.querySelectorAll('th, td')].map((c) => c.textContent ?? '')),
+    )
+  expect(rows).toHaveLength(5)
+  const empty = '—no value'
+  expect(rows[2]).toEqual(['Wed', empty, empty, empty, empty, empty])
+  expect(rows[4]).toEqual(['Fri', '85', '97', '85', '96.5', '260'])
+})
+
 test('the treemap names its listbox, groups and tiles', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 760 })
   await open(page, 'charts-treemap--light')

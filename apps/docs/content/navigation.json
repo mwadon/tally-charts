@@ -70,6 +70,10 @@
           "slug": "bullet-chart"
         },
         {
+          "label": "CandlestickChart",
+          "slug": "candlestick-chart"
+        },
+        {
           "label": "RankedBars",
           "slug": "ranked-bars"
         },
