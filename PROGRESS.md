@@ -2888,3 +2888,15 @@ Gałąź `bullet-chart`. Spec: `docs/superpowers/specs/2026-12-03-tally-charts-1
 - Wydanie 1.9.0 nie zostało zrobione (changeset jest).
 - `pnpm --filter docs seed` (nowa strona i kafelek w glokki).
 
+## CandlestickChart: strona docs (2026-12-13)
+
+Gałąź `candlestick-chart`. Zrobione w tym zadaniu (tylko `apps/docs`, `CLAUDE.md` i ten wpis; biblioteka, Storybook i `docs/a11y.md` to osobne zadania).
+
+- Strona `/docs/candlestick-chart` (fiksturka `content/candlestick-chart.json`, nawigacja po BulletChart) z czterema przykładami w `examples/candlestick-chart/`: `lumber-daily` (24 dni, `volume`, `dateFormat` jako obiekt, `format="currency"`), `with-legend` (`Legend` nad wykresem, „Closed up” z `outline: true` i licznikami), `weekly` (kategorie bez `dateFormat`, bez wolumenu), `fixed-domain` (`domain`, `lastClose={false}`, `valueAxisFormat`, `padding`). Wszystkie rscSafe, wszystkie z `height={260}`; `height` bloku 292, `with-legend` 313; bez wpisów w `NARROW_CHART_HEIGHTS` (`lazy-mount.spec.ts` przechodzi przy 375 i 1280 px na darwin i linux).
+- Miniatura `candlestick` (klasy `ct-wick-gain`, `ct-wick-loss`, `ct-hollow` w `globals.css`) i kafelek w `chart-index` po BulletChart; nagłówek „Twenty-one charts, one grammar” (22 kafelki). Opcja `outline` pozycji `Legend` opisana na `small-pieces`, osiem kluczy `ChartMessages` (`open`, `high`, `low`, `close`, `volume`, `candle`, `candleVolume`, `volumeAxis`) w tabeli na `hooks-and-providers`.
+- Stron w nawigacji 35, `API coverage: 63/63`, `check:content` 0 błędów w 36 stronach; pierwszy kafelek `/docs/treemap` to teraz 54. Tab. Testy docs 1102 (75 plików), e2e docs 686 na darwin i 686 na linux (docker, przebieg weryfikujący); nowy `e2e/candlestick-chart.spec.ts`.
+- Baseline'y `/` odświeżone na darwin i linux. Baseline'y `/docs/line-chart` (sidebar z nowym linkiem) też odświeżone na obu platformach: linuksowe komendą docker z `ci.yml` (były nieaktualne od #25), darwin komendą playwright; przed odświeżeniem darwin przechodził w trybie porównania.
+
+**Otwarte kwestie:**
+- (Rozstrzygnięte) Przy `label` razem z `dateFormat` oś okresów pisze datę w formacie `dateFormat`; `label` zmienia tylko tooltip, odczyt i tabelę (test „keeps the dates on the axis when `label` names the periods”).
+- `pnpm --filter docs seed` (nowa strona i kafelek w glokki).

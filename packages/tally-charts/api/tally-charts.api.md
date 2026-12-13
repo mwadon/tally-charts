@@ -260,6 +260,35 @@ export interface CalloutProps {
 }
 
 // @public (undocumented)
+export function CandlestickChart<D>(input: CandlestickChartProps<D>): JSX.Element;
+
+// @public (undocumented)
+export type CandlestickChartProps<D> = ChartName & ChartPassThroughProps<D> & {
+    data: readonly D[];
+    x: Accessor<D, TimeInput>;
+    open: Accessor<D, number>;
+    high: Accessor<D, number>;
+    low: Accessor<D, number>;
+    close: Accessor<D, number>;
+    volume?: Accessor<D, number>;
+    id?: Accessor<D, Id>;
+    label?: Accessor<D, string>;
+    dateFormat?: DateFormatSpec;
+    domain?: readonly [number, number];
+    lastClose?: boolean;
+    format?: FormatSpec;
+    volumeFormat?: FormatSpec;
+    axis?: TickSpec | 'none';
+    axisFormat?: AxisFormat;
+    valueAxis?: TickSpec | 'none';
+    valueAxisFormat?: AxisFormat;
+    grid?: boolean;
+    padding?: number;
+    dataTable?: boolean | DataTableOptions;
+    tooltip?: ChartTooltip<D>;
+};
+
+// @public (undocumented)
 export function Chart<D>(input: ChartProps<D>): JSX.Element;
 
 // @public
@@ -301,7 +330,10 @@ export interface ChartMessages {
     binOver: string;
     binRange: string;
     binUnder: string;
+    candle: string;
+    candleVolume: string;
     chartRole: string;
+    close: string;
     deltaDown: string;
     deltaFlat: string;
     deltaForecast: string;
@@ -345,6 +377,7 @@ export interface ChartMessages {
     headerX: string;
     headerY: string;
     heatmapName: string;
+    high: string;
     keyboardHint: string;
     keyboardHintSelect: string;
     late: string;
@@ -361,6 +394,7 @@ export interface ChartMessages {
     legendRunsOut: string;
     legendTarget: string;
     legendUnderShare: string;
+    low: string;
     milestone: string;
     noData: string;
     noValue: string;
@@ -369,6 +403,7 @@ export interface ChartMessages {
     ofPreviousStep: string;
     ofTotal: string;
     onPlan: string;
+    open: string;
     other: string;
     overBaseline: string;
     peak: string;
@@ -398,6 +433,8 @@ export interface ChartMessages {
     valueAbove: string;
     valueAgainst: string;
     valueBelow: string;
+    volume: string;
+    volumeAxis: string;
     waterfallStep: string;
 }
 
@@ -919,6 +956,7 @@ export interface LegendItem {
     label: ReactNode;
     level?: SeqLevel;
     marker?: 'dot' | 'ring';
+    outline?: boolean;
     // (undocumented)
     shape?: LegendShape;
     tone?: Tone;

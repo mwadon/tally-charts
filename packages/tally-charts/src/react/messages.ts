@@ -209,6 +209,22 @@ export interface ChartMessages {
   headerTarget: string
   /** The forecast column of a BulletChart data table. A header taken from a string accessor keeps the field name. */
   headerForecast: string
+  /** A CandlestickChart price in the tooltip, and its data-table column when the accessor is a function. */
+  open: string
+  /** As `open`, for the highest price. */
+  high: string
+  /** As `open`, for the lowest price. */
+  low: string
+  /** As `open`, for the closing price. */
+  close: string
+  /** As `open`, for the traded volume. */
+  volume: string
+  /** A CandlestickChart candle read aloud. Placeholders: `{label}`, `{open}`, `{high}`, `{low}`, `{close}`. */
+  candle: string
+  /** Added to `candle`, after a comma, when the chart has a volume. Placeholder: `{value}`. */
+  candleVolume: string
+  /** The label left of a CandlestickChart's volume strip. */
+  volumeAxis: string
 }
 
 // One `const` per default, read at the call site as `messages.noData ?? NO_DATA`, so a bundle holds
@@ -317,6 +333,14 @@ export const LEGEND_TARGET = 'Target'
 export const LEGEND_FORECAST = 'Forecast'
 export const HEADER_TARGET = 'Target'
 export const HEADER_FORECAST = 'Forecast'
+export const OPEN = 'Open'
+export const HIGH = 'High'
+export const LOW = 'Low'
+export const CLOSE = 'Close'
+export const VOLUME = 'Volume'
+export const CANDLE = '{label}, open {open}, high {high}, low {low}, close {close}'
+export const CANDLE_VOLUME = 'volume {value}'
+export const VOLUME_AXIS = 'Vol'
 
 /**
  * The English text of every key in `ChartMessages`. The wording isn't public and can change in any
@@ -426,6 +450,14 @@ export const DEFAULT_MESSAGES: Readonly<ChartMessages> = {
   legendForecast: LEGEND_FORECAST,
   headerTarget: HEADER_TARGET,
   headerForecast: HEADER_FORECAST,
+  open: OPEN,
+  high: HIGH,
+  low: LOW,
+  close: CLOSE,
+  volume: VOLUME,
+  candle: CANDLE,
+  candleVolume: CANDLE_VOLUME,
+  volumeAxis: VOLUME_AXIS,
 }
 
 /** Fills `{name}` placeholders from `values`; an unknown placeholder stays as text. */

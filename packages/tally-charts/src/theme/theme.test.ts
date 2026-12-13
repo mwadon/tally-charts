@@ -375,13 +375,13 @@ describe('theme.css', () => {
       expect(quietParts).toContain(`[data-ch-part="${part}"]`)
     }
     expect(themed).toMatch(
-      /\[data-ch-animate="true"\] \[data-ch-part="area"\],\s*\[data-ch-animate="true"\] \[data-ch-part="funnel-area"\],\s*\[data-ch-animate="true"\] \[data-ch-part="donut-slice"\] \{\s*animation: ch-fade/,
+      /\[data-ch-animate="true"\] \[data-ch-part="area"\],\s*\[data-ch-animate="true"\] \[data-ch-part="funnel-area"\],\s*\[data-ch-animate="true"\] \[data-ch-part="donut-slice"\],[^{]*\{\s*animation: ch-fade/,
     )
     expect(themed).toMatch(
       /\[data-ch-part="funnel-area"\]\[data-ch-series\] \{\s*stroke: var\(--ch-surface\);\s*stroke-width: 1px;\s*stroke-linejoin: round;/,
     )
     expect(themed).toMatch(
-      /\[data-ch-part="grid-line"\],\s*\[data-ch-part="funnel-guide"\],\s*\[data-ch-part="donut-rule"\] \{\s*stroke: var\(--ch-grid\);\s*stroke-width: 1;/,
+      /\[data-ch-part="grid-line"\],\s*\[data-ch-part="funnel-guide"\],\s*\[data-ch-part="donut-rule"\],[^{]*\{\s*stroke: var\(--ch-grid\);\s*stroke-width: 1;/,
     )
     expect(themed).toMatch(
       /\[data-ch-part="funnel-guide-inner"\] \{\s*stroke: var\(--ch-surface\);\s*stroke-opacity: 0\.45;/,
@@ -780,6 +780,78 @@ describe('theme.css', () => {
     // No rule paints text in the raw tone any more.
     expect(css).not.toMatch(/(?:^|[;{\s])(?:color|fill): var\(--_ch-swatch-color\)/)
     expect(css).not.toContain('.ch-tone-text')
+  })
+
+  describe('candlestick', () => {
+    const surfaceOf = (theme: keyof typeof THEMES) => hex(THEMES[theme].get('--ch-surface'))
+
+    it('strokes the wick and the body in the tone and hollows the up body', () => {
+      expect(themed).toMatch(
+        /\[data-ch-part="candle-wick"\],\s*\[data-ch-part="candle-body"\] \{\s*stroke: var\(--_ch-swatch-color\);\s*stroke-width: 1\.5px;/,
+      )
+      expect(themed).toMatch(
+        /\[data-ch-part="candle"\]\[data-ch-direction="up"\] \[data-ch-part="candle-body"\] \{\s*fill: var\(--ch-surface\);/,
+      )
+    })
+
+    it.each(Object.keys(THEMES) as (keyof typeof THEMES)[])(
+      'keeps the candle tones and the last-close tag at 3:1 on the surface, $0 theme',
+      (theme) => {
+        const surface = surfaceOf(theme)
+        for (const tone of ['gain', 'loss']) {
+          expect(contrast(hex(THEMES[theme].get(`--ch-${tone}`)), surface)).toBeGreaterThanOrEqual(
+            3,
+          )
+        }
+        // The tag: surface text on ink.
+        expect(contrast(hex(THEMES[theme].get('--ch-ink')), surface)).toBeGreaterThanOrEqual(4.5)
+      },
+    )
+
+    it('mixes the volume bars with the surface, so dimming still fades them', () => {
+      expect(themed).toMatch(
+        /\[data-ch-part="candle-volume"\] \{\s*fill: color-mix\(in srgb, var\(--_ch-swatch-color\) 35%, var\(--ch-surface\)\);/,
+      )
+    })
+
+    it('writes the last close in the surface colour on an ink tag', () => {
+      expect(themed).toMatch(/\[data-ch-part="candle-last-tag"\] rect \{\s*fill: var\(--ch-ink\);/)
+      expect(themed).toMatch(
+        /\[data-ch-part="candle-last-tag"\] text \{\s*fill: var\(--ch-surface\);/,
+      )
+    })
+
+    it('keeps the candles out of pointer events and fades them in', () => {
+      const rule =
+        css.match(
+          /\[data-ch-part="bar"\],\s*\[data-ch-part="bar-track"\],[^{]*\{\s*pointer-events: none;/,
+        )?.[0] ?? ''
+      for (const part of ['candle', 'candle-volume', 'candle-baseline', 'candle-last']) {
+        expect(rule).toContain(`[data-ch-part="${part}"]`)
+      }
+      const fade =
+        css.match(/\[data-ch-animate="true"\] \[data-ch-part="area"\],[^{]*\{/)?.[0] ?? ''
+      expect(fade).toContain('[data-ch-part="candles"]')
+      expect(fade).toContain('[data-ch-part="candle-volumes"]')
+    })
+
+    it('keeps hollow and filled apart in forced colors and borders the tag', () => {
+      expect(forced).toMatch(
+        /\[data-ch-part="candle"\]\[data-ch-direction="up"\] \[data-ch-part="candle-body"\] \{\s*fill: Canvas;/,
+      )
+      expect(forced).toMatch(
+        /\[data-ch-part="candle-last-tag"\] rect \{\s*fill: Canvas;\s*stroke: CanvasText;/,
+      )
+    })
+
+    it('outlines a legend swatch in its tone over the surface', () => {
+      expect(themed).toMatch(
+        /\[data-ch-part="legend-swatch"\]\[data-ch-outline="true"\] \{\s*background: var\(--ch-surface\);\s*box-shadow: inset 0 0 0 1\.5px var\(--_ch-swatch-color\);/,
+      )
+      expect(forced).toMatch(
+        /\[data-ch-part="legend-swatch"\]\[data-ch-outline="true"\] \{\s*background: Canvas;/,
+      )
+    })
   })
 
   describe('bullet', () => {

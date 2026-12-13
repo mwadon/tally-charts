@@ -620,3 +620,18 @@ describe('BulletChart messages', () => {
     })
   })
 })
+
+describe('CandlestickChart messages', () => {
+  it('have English defaults', () => {
+    expect(DEFAULT_MESSAGES).toMatchObject({
+      open: 'Open',
+      high: 'High',
+      low: 'Low',
+      close: 'Close',
+      volume: 'Volume',
+      candle: '{label}, open {open}, high {high}, low {low}, close {close}',
+      candleVolume: 'volume {value}',
+      volumeAxis: 'Vol',
+    })
+  })
+})

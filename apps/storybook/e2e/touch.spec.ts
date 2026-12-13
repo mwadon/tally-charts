@@ -113,3 +113,20 @@ test('a touch tap on a bullet row activates that row', async ({ page }) => {
   await expect(page.locator('[data-ch-part="bar"][data-ch-dimmed="true"]')).toHaveCount(0)
   await expect(page.locator('[data-ch-root] [aria-live]')).toHaveText('')
 })
+
+test('a touch tap on a candle column activates that candle', async ({ page }) => {
+  await open(page, 'charts-candlestickchart--light')
+  // The fourth day, Oct 22: tap its column in the price pane, away from the candle itself.
+  const box = await page.locator('[data-ch-part="bar-hit"]').nth(3).boundingBox()
+  if (!box) throw new Error('no candle column to tap')
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height * 0.2)
+  await expect(page.locator('[data-ch-root]').getByRole('application')).toBeFocused()
+  await expect(page.locator(tooltip)).toContainText('Oct 22')
+  await expect(page.locator(tooltip)).toContainText('$530')
+  const candles = page.locator('[data-ch-part="candle"]')
+  await expect(page.locator('[data-ch-part="candle"][data-ch-active="true"]')).toHaveCount(1)
+  await expect(candles.nth(3)).toHaveAttribute('data-ch-active', 'true')
+  await expect(page.locator('[data-ch-part="candle"][data-ch-dimmed="true"]')).toHaveCount(23)
+  // The tap is not keyboard focus: nothing is announced.
+  await expect(page.locator('[data-ch-root] [aria-live]')).toHaveText('')
+})

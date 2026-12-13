@@ -25,6 +25,7 @@ describe('public entry points', () => {
     'StackedBarChart',
     'ComparisonBars',
     'BulletChart',
+    'CandlestickChart',
     'RankedBars',
     'RunwayChart',
     'ScatterChart',

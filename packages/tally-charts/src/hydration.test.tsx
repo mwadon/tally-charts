@@ -11,6 +11,7 @@ import {
   LastTwelveWeeks,
   LeadFunnel,
   LeadFunnelBySource,
+  LumberPrices,
   MonthlyCost,
   OperatingTargets,
   RemodelSchedule,
@@ -140,6 +141,28 @@ describe('hydration', () => {
     expect(onRecoverableError).not.toHaveBeenCalled()
     expect(errors).not.toHaveBeenCalled()
     expect(container.querySelectorAll('[data-ch-part="bubble"]')).toHaveLength(16)
+    await act(async () => {
+      root?.unmount()
+    })
+    container.remove()
+    errors.mockRestore()
+  })
+
+  it('hydrates CandlestickChart server markup without mismatches', async () => {
+    const html = renderToString(<LumberPrices />)
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const container = document.createElement('div')
+    container.innerHTML = html
+    expect(container.querySelectorAll('[data-ch-part="candle"]')).toHaveLength(24)
+    document.body.appendChild(container)
+    const onRecoverableError = vi.fn()
+    let root: ReturnType<typeof hydrateRoot> | undefined
+    await act(async () => {
+      root = hydrateRoot(container, <LumberPrices />, { onRecoverableError })
+    })
+    expect(onRecoverableError).not.toHaveBeenCalled()
+    expect(errors).not.toHaveBeenCalled()
+    expect(container.querySelectorAll('[data-ch-part="candle"]')).toHaveLength(24)
     await act(async () => {
       root?.unmount()
     })

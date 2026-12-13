@@ -153,7 +153,7 @@
       "id": "n12",
       "type": "prose",
       "props": {
-        "markdown": "`Legend` is a list of swatches next to a chart. Each item picks a `tone` and a `shape` (`bar`, `dot`, `line` or `band`), and a line can be `dashed`. `TooltipPill` is the segmented pill inside a `Tooltip`; the `content` function returns one for the hovered or focused point. A `line` swatch takes `marker: 'dot'` or `'ring'` for the points of the series, and a `band` swatch shows the soft fill of a `Band`."
+        "markdown": "`Legend` is a list of swatches next to a chart. Each item picks a `tone` and a `shape` (`bar`, `dot`, `line` or `band`), and a line can be `dashed`. `TooltipPill` is the segmented pill inside a `Tooltip`; the `content` function returns one for the hovered or focused point. A `line` swatch takes `marker: 'dot'` or `'ring'` for the points of the series, and a `band` swatch shows the soft fill of a `Band`. `outline: true` makes a `bar` or `dot` swatch hollow, the surface inside a line in its tone, which matches the up candles of a [`CandlestickChart`](/docs/candlestick-chart)."
       }
     },
     {
