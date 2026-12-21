@@ -17,12 +17,12 @@
   "dependencies": {
     "@glokki-cms/react": "0.11.0",
     "@glokki-cms/sdk": "0.18.1",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
     "remark-gfm": "4.0.1",
-    "shiki": "4.6.0",
+    "shiki": "4.6.1",
     "tally-charts": "workspace:*",
     "zod": "^4.6.7"
   },
@@ -31,13 +31,13 @@
     "@playwright/test": "1.64.0",
     "@testing-library/react": "16.3.3",
     "@types/node": "^26.6.6",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "chrome-launcher": "1.2.3",
-    "jsdom": "31.0.1",
-    "lighthouse": "13.6.0",
-    "tsx": "4.23.15",
+    "jsdom": "31.3.0",
+    "lighthouse": "13.9.0",
+    "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }
